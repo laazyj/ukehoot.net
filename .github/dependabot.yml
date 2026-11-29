@@ -44,6 +44,29 @@ updates:
           - "stylelint"
           - "stylelint-config-*"
         update-types: [minor, patch, major]
+      # vitest and its companion packages (@vitest/coverage-v8, @vitest/ui, ...)
+      # declare peer dependencies on each other, so a split bump leaves the tree
+      # holding two majors at once. Group them so the majors move together.
+      vitest:
+        patterns:
+          - "vitest"
+          - "@vitest/*"
+        update-types: [minor, patch, major]
+      # These break as one, coupled by peer ranges: typescript majors are gated
+      # on typescript-eslint supporting them, and a typescript-eslint minor can
+      # add a rule that fails the whole repo (8.73.0's
+      # no-unsafe-class-instance-assignment did). Kept out of the catch-all so
+      # a toolchain bump needing code changes does not hold back routine ones.
+      toolchain:
+        patterns:
+          - "typescript"
+          - "typescript-eslint"
+          - "@typescript-eslint/*"
+          - "eslint"
+          - "@eslint/*"
+          - "@eslint-community/*"
+          - "eslint-config-prettier"
+        update-types: [minor, patch, major]
       minor-and-patch:
         patterns:
           - "*"
@@ -56,6 +79,15 @@ updates:
           - "@nx/*"
           - "stylelint"
           - "stylelint-config-*"
+          - "vitest"
+          - "@vitest/*"
+          - "typescript"
+          - "typescript-eslint"
+          - "@typescript-eslint/*"
+          - "eslint"
+          - "@eslint/*"
+          - "@eslint-community/*"
+          - "eslint-config-prettier"
         update-types: [minor, patch]
     ignore:
       # TypeScript 7.0 lacks the compiler APIs typescript-eslint needs; 7.1
