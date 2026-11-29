@@ -1,4 +1,4 @@
-import { type App, type Stack } from "aws-cdk-lib";
+import { type App, Stack } from "aws-cdk-lib";
 import { Match, Template } from "aws-cdk-lib/assertions";
 import { resolve } from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
@@ -14,8 +14,11 @@ const STACK_NAMES = [
   "UkehootNetCiOidcStack",
 ] as const;
 
-const stackTemplate = (app: App, name: (typeof STACK_NAMES)[number]) =>
-  Template.fromStack(app.node.findChild(name) as Stack);
+const stackTemplate = (app: App, name: (typeof STACK_NAMES)[number]) => {
+  const child = app.node.findChild(name);
+  if (!Stack.isStack(child)) throw new Error(`${name} is not a Stack`);
+  return Template.fromStack(child);
+};
 
 describe("app synthesis", () => {
   let app: App;
