@@ -237,11 +237,14 @@ export function createSystem(stacks: SystemStacks, options: SystemOptions) {
       // in us-east-1, so the recommended alarm is suppressed here and
       // re-created in cdnAlarmsStack via the standalone alarm builder.
       // Latency measurement is disabled: it is billed per health check and
-      // nothing here consumes the per-region latency metrics.
+      // nothing here consumes the per-region latency metrics. Checkers run in
+      // three regions, the fewest Route 53 accepts, instead of all of them
+      // (~1.4M requests a month, each a CloudFront Function run and a DNS query).
       healthCheck: createHealthCheckBuilder()
         .type(HealthCheckType.HTTPS)
         .fqdn(domain)
         .measureLatency(false)
+        .regions(["us-east-1", "us-west-2", "eu-west-1"])
         .recommendedAlarms(false),
       healthCheckAlarms: createHealthCheckAlarmBuilder().healthCheck(
         ref<HealthCheckBuilderResult>("healthCheck"),

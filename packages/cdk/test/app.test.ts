@@ -86,6 +86,17 @@ describe("app synthesis", () => {
     });
   });
 
+  describe("health check", () => {
+    it("limits checker regions to three, without paid latency measurement", () => {
+      stackTemplate(app, "UkehootNetSiteStack").hasResourceProperties("AWS::Route53::HealthCheck", {
+        HealthCheckConfig: Match.objectLike({
+          MeasureLatency: false,
+          Regions: ["us-east-1", "us-west-2", "eu-west-1"],
+        }),
+      });
+    });
+  });
+
   describe("CDN alarms", () => {
     // Recommended-alarm coverage from composureCDK — if this drops to zero,
     // someone has flipped `recommendedAlarms(false)` on the cdn builder.
