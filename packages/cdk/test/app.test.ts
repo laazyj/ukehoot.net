@@ -1,5 +1,6 @@
 import { type App, Stack } from "aws-cdk-lib";
 import { Match, Template } from "aws-cdk-lib/assertions";
+import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
 
@@ -119,17 +120,105 @@ describe("app synthesis", () => {
   });
 
   describe("CI OIDC", () => {
-    it("creates a deploy role scoped to the ukehoot.net repo", () => {
+    // Exact matches on purpose: any widening of who may assume a CI role, or of
+    // what it may do, must fail here and be argued for in review, not just show
+    // up as a snapshot diff.
+    const GITHUB = "token.actions.githubusercontent.com";
+    const lookupRole = "arn:aws:iam::*:role/cdk-hnb659fds-lookup-role-*";
+
+    let roles: Record<string, { Properties: Record<string, unknown> }>;
+    let providerRef: { Ref: string };
+
+    beforeAll(() => {
       const template = stackTemplate(app, "UkehootNetCiOidcStack");
-      template.hasResourceProperties("AWS::IAM::Role", {
-        RoleName: "GitHubActionsDeployRole",
-      });
-      // Subject claim must reference exactly this repo — forks/other repos
-      // mint OIDC tokens under different `repo:<owner>/<name>:*` namespaces
-      // and so cannot satisfy this StringLike condition.
-      const policyDoc = JSON.stringify(template.findResources("AWS::IAM::Role"));
-      expect(policyDoc).toContain("repo:laazyj/ukehoot.net:ref:refs/heads/main");
-      expect(policyDoc).toContain("repo:laazyj/ukehoot.net:pull_request");
+      const providers = Object.keys(template.findResources("Custom::AWSCDKOpenIdConnectProvider"));
+      expect(providers).toHaveLength(1);
+      providerRef = { Ref: providers[0] };
+      roles = template.findResources("AWS::IAM::Role") as typeof roles;
+    });
+
+    const roleNamed = (name: string) => {
+      const matches = Object.values(roles).filter((r) => r.Properties.RoleName === name);
+      expect(matches).toHaveLength(1);
+      return matches[0].Properties;
+    };
+
+    const trustFor = (subject: string) => ({
+      Version: "2012-10-17",
+      Statement: [
+        {
+          Action: "sts:AssumeRoleWithWebIdentity",
+          Effect: "Allow",
+          Principal: { Federated: providerRef },
+          Condition: {
+            StringEquals: { [`${GITHUB}:aud`]: "sts.amazonaws.com" },
+            StringLike: { [`${GITHUB}:sub`]: [subject] },
+          },
+        },
+      ],
+    });
+
+    const assumeOnly = (policyName: string, resource: string | string[]) => [
+      {
+        PolicyName: policyName,
+        PolicyDocument: {
+          Version: "2012-10-17",
+          Statement: [{ Action: "sts:AssumeRole", Effect: "Allow", Resource: resource }],
+        },
+      },
+    ];
+
+    it("lets only main assume the deploy role", () => {
+      const role = roleNamed("GitHubActionsDeployRole");
+      expect(role.AssumeRolePolicyDocument).toEqual(
+        trustFor("repo:laazyj/ukehoot.net:ref:refs/heads/main"),
+      );
+      expect(role.Policies).toEqual(
+        assumeOnly("AssumeCdkBootstrapRoles", [
+          "arn:aws:iam::*:role/cdk-hnb659fds-deploy-role-*",
+          "arn:aws:iam::*:role/cdk-hnb659fds-file-publishing-role-*",
+          "arn:aws:iam::*:role/cdk-hnb659fds-image-publishing-role-*",
+          lookupRole,
+        ]),
+      );
+      expect(role.ManagedPolicyArns).toBeUndefined();
+    });
+
+    it("gives pull requests only the read-only lookup role", () => {
+      const role = roleNamed("GitHubActionsDiffRole");
+      expect(role.AssumeRolePolicyDocument).toEqual(
+        trustFor("repo:laazyj/ukehoot.net:pull_request"),
+      );
+      expect(role.Policies).toEqual(assumeOnly("AssumeCdkLookupRole", lookupRole));
+      expect(role.ManagedPolicyArns).toBeUndefined();
+    });
+
+    it("has no other role that GitHub can assume", () => {
+      const federated = Object.values(roles)
+        .filter((r) => JSON.stringify(r.Properties.AssumeRolePolicyDocument).includes("Federated"))
+        .map((r) => r.Properties.RoleName);
+      expect(federated.sort()).toEqual(["GitHubActionsDeployRole", "GitHubActionsDiffRole"]);
+    });
+
+    // The pipeline's role must not redeploy its own trust policy, so the cdk
+    // `deploy` script (what deploy.yml runs) names every stack except this one.
+    it("leaves the CI stack out of the pipeline deploy", () => {
+      const pkg = JSON.parse(
+        readFileSync(resolve(import.meta.dirname, "..", "package.json"), "utf8"),
+      ) as { scripts: Record<string, string> };
+      const [cmd, verb, ...stacks] = pkg.scripts.deploy.split(/\s+/);
+      expect([cmd, verb]).toEqual(["cdk", "deploy"]);
+      expect(stacks.sort()).toEqual(
+        STACK_NAMES.filter((name) => name !== "UkehootNetCiOidcStack").sort(),
+      );
+      // Every stack in the app is accounted for, so a new one can't be left out
+      // of the deploy without this test noticing.
+      expect(
+        app.node.children
+          .filter((c) => c instanceof Stack)
+          .map((s) => s.node.id)
+          .sort(),
+      ).toEqual([...STACK_NAMES].sort());
     });
   });
 });

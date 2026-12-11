@@ -38,6 +38,10 @@ jobs:
     # Runs the PR's code with AWS credentials, so only for PRs from people trusted with
     # this repository: an inclusion list, so bots (Dependabot, DependaBuddy, any added
     # later), forks and other contributors are all left out without being named.
+    # This gate is hygiene, not the boundary: a PR can edit this file, and `npm ci`
+    # runs dependency install scripts. The boundary is the role below, which trusts
+    # only the `pull_request` subject and can reach nothing but CDK's read-only lookup
+    # role. Never point this job at the deploy role.
     #   - The PR comes from a branch in this repository, not a fork.
     #   - Its author is a person, not an App: Dependabot and DependaBuddy count as
     #     CONTRIBUTOR once they have commits here, so the association alone isn't enough.
@@ -72,7 +76,7 @@ jobs:
       - uses: aws-actions/configure-aws-credentials@45666896f5d8e0f10ae255413f3a4cdd03bdc8f5 # v6.3.1
         id: aws
         with:
-          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          role-to-assume: ${{ secrets.AWS_DIFF_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
 
       - name: cdk synth
@@ -89,3 +93,6 @@ jobs:
           githubToken: ${{ secrets.GITHUB_TOKEN }}
           cdkOutDir: packages/cdk/cdk.out
           failOnDestructiveChanges: false
+          # A change-set diff needs CDK's deploy role. A template-only diff reads the
+          # deployed templates with the lookup role, the only one the diff role reaches.
+          diffMethod: template-only

@@ -49,6 +49,9 @@ jobs:
       # cdk:deploy depends on site:build via Nx, and GITHUB_SHA/GA_MEASUREMENT_ID
       # are declared cache inputs — so the site rebuilds when this commit changes
       # and the build-sha meta tag reflects this exact commit.
+      # cdk:deploy names the application stacks and leaves out UkehootNetCiOidcStack,
+      # so this role never redeploys its own trust policy. That stack is deployed
+      # from a workstation (see packages/cdk/README.md).
       - name: cdk deploy
         env:
           CDK_DEFAULT_ACCOUNT: ${{ steps.aws.outputs.aws-account-id }}

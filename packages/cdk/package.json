@@ -13,7 +13,7 @@
     "test:watch": "vitest",
     "cdk": "cdk",
     "synth": "cdk synth",
-    "deploy": "cdk deploy --all",
+    "deploy": "cdk deploy UkehootNetDnsStack UkehootNetUsEast1AlertsStack UkehootNetCertStack UkehootNetSiteStack UkehootNetCdnAlarmsStack",
     "deploy:stack": "cdk deploy",
     "diff": "cdk diff",
     "check:redirects": "node scripts/check-redirects.mjs",
