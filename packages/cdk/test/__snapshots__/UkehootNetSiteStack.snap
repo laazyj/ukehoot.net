@@ -1119,6 +1119,11 @@ async function handler(event) {
           "Inverted": false,
           "MeasureLatency": false,
           "Port": 443,
+          "Regions": [
+            "us-east-1",
+            "us-west-2",
+            "eu-west-1",
+          ],
           "RequestInterval": 30,
           "ResourcePath": "",
           "Type": "HTTPS",
