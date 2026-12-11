@@ -129,10 +129,10 @@
                   "Action": "sts:AssumeRole",
                   "Effect": "Allow",
                   "Resource": [
-                    "arn:aws:iam::*:role/cdk-hnb659fds-deploy-role-*",
-                    "arn:aws:iam::*:role/cdk-hnb659fds-file-publishing-role-*",
-                    "arn:aws:iam::*:role/cdk-hnb659fds-image-publishing-role-*",
-                    "arn:aws:iam::*:role/cdk-hnb659fds-lookup-role-*",
+                    "arn:aws:iam::111111111111:role/cdk-hnb659fds-deploy-role-*",
+                    "arn:aws:iam::111111111111:role/cdk-hnb659fds-file-publishing-role-*",
+                    "arn:aws:iam::111111111111:role/cdk-hnb659fds-image-publishing-role-*",
+                    "arn:aws:iam::111111111111:role/cdk-hnb659fds-lookup-role-*",
                   ],
                 },
               ],
@@ -180,7 +180,7 @@
                 {
                   "Action": "sts:AssumeRole",
                   "Effect": "Allow",
-                  "Resource": "arn:aws:iam::*:role/cdk-hnb659fds-lookup-role-*",
+                  "Resource": "arn:aws:iam::111111111111:role/cdk-hnb659fds-lookup-role-*",
                 },
               ],
               "Version": "2012-10-17",
