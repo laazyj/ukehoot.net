@@ -36,7 +36,7 @@ patterns. Security issues: see [`SECURITY.md`](SECURITY.md).
 - [`packages/site`](./packages/site/README.md) — the Eleventy archive site:
   posts, layouts, local dev.
 - [`packages/cdk`](./packages/cdk/README.md) — the AWS CDK app: DNS, ACM
-  certificate, CloudFront + S3, alarms, GitHub OIDC role. Deploy and CI
+  certificate, CloudFront + S3, alarms, GitHub OIDC roles. Deploy and CI
   bootstrap docs live here.
 
 ## Quick start

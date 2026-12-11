@@ -93,11 +93,12 @@ export function buildApp({ account, siteContentPath, alertEmail }: BuildAppOptio
     description: "CloudWatch alarms for site metrics that AWS only emits in us-east-1.",
   });
 
-  // Standalone — bootstrapped once from a workstation, then GitHub Actions
-  // assumes the role for all subsequent deploys. No wiring through createSystem.
+  // Standalone, and deployed only from a workstation: it holds CI's own trust
+  // policy, so the pipeline leaves it out (see the cdk `deploy` script and its
+  // test). No wiring through createSystem.
   const ciOidcStack = new Stack(app, "UkehootNetCiOidcStack", {
     ...stackProps(CONFIG.primaryRegion),
-    description: "GitHub Actions OIDC provider + deploy role for laazyj/ukehoot.net.",
+    description: "GitHub Actions OIDC provider + deploy and diff roles for laazyj/ukehoot.net.",
   });
   addCiOidc(ciOidcStack, { githubOwner: "laazyj", githubRepo: "ukehoot.net" });
 
