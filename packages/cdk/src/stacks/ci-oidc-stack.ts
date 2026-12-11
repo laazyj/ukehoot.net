@@ -26,7 +26,10 @@ const DEFAULT_CDK_QUALIFIER = "hnb659fds";
 export function addCiOidc(stack: Stack, options: CiOidcOptions): void {
   const qualifier = options.cdkBootstrapQualifier ?? DEFAULT_CDK_QUALIFIER;
   const { githubOwner: owner, githubRepo: repo } = options;
-  const bootstrapRole = (kind: string) => `arn:aws:iam::*:role/cdk-${qualifier}-${kind}-role-*`;
+  // Pin the account. A `*` would reach the bootstrap roles of any account that
+  // trusts this one (`cdk bootstrap --trust`), though the app deploys only here.
+  const bootstrapRole = (kind: string) =>
+    `arn:aws:iam::${stack.account}:role/cdk-${qualifier}-${kind}-role-*`;
 
   const { provider } = githubActions.provider().build(stack, "GithubOidcProvider");
 
