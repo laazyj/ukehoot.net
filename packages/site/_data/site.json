@@ -27,11 +27,9 @@
     "mapUrl": "https://www.google.com/maps/search/?api=1&query=Captains+Bar+4+South+College+Street+Edinburgh+EH8+9AA"
   },
   "notice": {
-    "active": false,
-    "label": "Fringe 2026",
-    "message": "Wednesday sessions are on hold for August while the Fringe takes over.",
-    "linkText": "See where we're gigging instead",
-    "linkUrl": "/posts/2026/2026-08-01-fringe-gig-guide/"
+    "active": true,
+    "label": "Festive break 2026",
+    "message": "Last Christmas session is Wednesday 23 December. We take a week off to recover, then ring in the new year on Wednesday 6 January."
   },
   "social": {
     "whatsapp": "https://chat.whatsapp.com/DT1ayuTZidY0hlo31IUsgK",
