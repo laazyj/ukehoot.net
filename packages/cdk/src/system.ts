@@ -1,4 +1,6 @@
-import { type CfnResource, Duration, Fn, type Stack } from "aws-cdk-lib";
+import { join } from "node:path";
+
+import { CfnResource, Duration, Fn, type Stack } from "aws-cdk-lib";
 import {
   FunctionCode,
   FunctionEventType,
@@ -11,7 +13,7 @@ import {
 import { S3BucketOrigin } from "aws-cdk-lib/aws-cloudfront-origins";
 import { SnsAction } from "aws-cdk-lib/aws-cloudwatch-actions";
 import { HealthCheckType } from "aws-cdk-lib/aws-route53";
-import { Source } from "aws-cdk-lib/aws-s3-deployment";
+import { type BucketDeployment, CacheControl, Source } from "aws-cdk-lib/aws-s3-deployment";
 import { EmailSubscription } from "aws-cdk-lib/aws-sns-subscriptions";
 
 import { compose, ref } from "@composurecdk/core";
@@ -56,6 +58,24 @@ const HOSTED_ZONE_LOGICAL_ID = "HostedZone";
 // runway for a personal blog and well below the threshold where stored log
 // volume meaningfully shows up against the budget alarm.
 const LOG_BUCKET_LIFECYCLE_RULES = [{ expiration: Duration.days(90) }];
+
+// Self-hosted fonts: content-hashed by the site build, so served as immutable.
+// The main deployment excludes exactly what fontsDeploy owns.
+const FONTS_DIR = "fonts";
+const FONT_GLOB = "*.woff2";
+const FONT_FILES = `${FONTS_DIR}/${FONT_GLOB}`;
+
+/** The `Custom::CDKBucketDeployment` resource inside a BucketDeployment. */
+function deploymentResource(deployment: BucketDeployment): CfnResource {
+  const resource = deployment.node
+    .findAll()
+    .find(
+      (c): c is CfnResource =>
+        CfnResource.isCfnResource(c) && c.cfnResourceType === "Custom::CDKBucketDeployment",
+    );
+  if (!resource) throw new Error(`${deployment.node.path} has no deployment custom resource`);
+  return resource;
+}
 
 export interface SystemStacks {
   /** Route 53 hosted zone + records. Region is cosmetic — Route 53 is global. */
@@ -250,11 +270,31 @@ export function createSystem(stacks: SystemStacks, options: SystemOptions) {
         ref<HealthCheckBuilderResult>("healthCheck"),
       ),
 
+      // Excluding the fonts keeps this sync (and its prune) off them; they
+      // belong to fontsDeploy below.
       deploy: createBucketDeploymentBuilder()
-        .sources([Source.asset(siteContentPath)])
+        .sources([Source.asset(siteContentPath, { exclude: [FONT_FILES] })])
         .destinationBucket(bucket)
         .distribution(distribution)
         .distributionPaths(["/*"])
+        .exclude([FONT_FILES])
+        .prune(true),
+
+      // Scoped to the fonts prefix so that, if it is ever removed, its delete
+      // only clears that prefix. The woff2 filter leaves the licence texts to
+      // the main deployment. No invalidation: a new font is a new URL.
+      fontsDeploy: createBucketDeploymentBuilder()
+        .sources([Source.asset(join(siteContentPath, FONTS_DIR))])
+        .destinationBucket(bucket)
+        .destinationKeyPrefix(`${FONTS_DIR}/`)
+        .exclude(["*"])
+        .include([FONT_GLOB])
+        .contentType("font/woff2")
+        .cacheControl([
+          CacheControl.setPublic(),
+          CacheControl.maxAge(Duration.days(365)),
+          CacheControl.immutable(),
+        ])
         .prune(true),
     },
     {
@@ -271,6 +311,7 @@ export function createSystem(stacks: SystemStacks, options: SystemOptions) {
       healthCheck: [],
       healthCheckAlarms: ["healthCheck"],
       deploy: ["bucket", "cdn"],
+      fontsDeploy: ["bucket"],
     },
   )
     .withStacks({
@@ -287,6 +328,7 @@ export function createSystem(stacks: SystemStacks, options: SystemOptions) {
       healthCheck: siteStack,
       healthCheckAlarms: cdnAlarmsStack,
       deploy: siteStack,
+      fontsDeploy: siteStack,
     })
     .afterBuild(
       outputs({
@@ -312,6 +354,15 @@ export function createSystem(stacks: SystemStacks, options: SystemOptions) {
         SiteAlertsTopicArn: topicArnOutput("siteAlerts", "site-stack alarm notifications"),
       }),
     )
+    .afterBuild((_scope, _id, { deploy, fontsDeploy }) => {
+      // New HTML must not go live before the fonts it links to. Only the two
+      // custom resources are ordered: both deployments share one handler that
+      // uses deploy's CLI layer, so ordering the whole deploy construct after
+      // fontsDeploy would be a cycle.
+      deploymentResource(deploy.deployment).addResourceDependency(
+        deploymentResource(fontsDeploy.deployment),
+      );
+    })
     .afterBuild((_scope, _id, { zone }) => {
       (zone.hostedZone.node.defaultChild as CfnResource).overrideLogicalId(HOSTED_ZONE_LOGICAL_ID);
     })
