@@ -12,7 +12,7 @@ Posts are Markdown, layouts are Nunjucks.
 | `_data/`             | Site-wide data (`site.json`).                                                                                                                           |
 | `_includes/`         | Shared layouts and partials.                                                                                                                            |
 | `assets/`            | Images and static assets that Eleventy fingerprints / processes.                                                                                        |
-| `static/`            | Files copied through unchanged (favicons, IndexNow verification file).                                                                                  |
+| `static/`            | Files copied through unchanged (favicons, IndexNow verification file, self-hosted `fonts/`).                                                            |
 | `scripts/`           | Build-time helpers — currently the one-shot Tumblr importer (`import-tumblr.mjs`) that produced the migrated archive and `packages/cdk/redirects.json`. |
 | `eleventy.config.js` | Eleventy configuration.                                                                                                                                 |
 
@@ -61,8 +61,34 @@ modern syntax, so the two don't overlap. The standard kebab-case naming check is
 widened to allow BEM `__element` / `--modifier` class names.
 
 `<style>` blocks in `.html` files (e.g. the standalone
-[`static/uke-o-ono/`](./static/uke-o-ono/index.html) page) are linted too, via
+[`content/uke-o-ono/`](./content/uke-o-ono/index.html) page) are linted too, via
 the `postcss-html` custom syntax.
+
+## Fonts
+
+Fraunces (display) and Inter (UI) are self-hosted from
+[`static/fonts/`](./static/fonts/), so no page load touches Google. The
+`@font-face` rules and the preloads live in
+[`_includes/partials/fonts.njk`](./_includes/partials/fonts.njk), which every
+page (including the standalone `uke-o-ono` page) includes.
+
+The `.woff2` files are the exact Latin and Latin Extended files Google Fonts
+serves for this request, with weights trimmed to what the stylesheet uses:
+
+```text
+https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,700;1,9..144,500&family=Inter:wght@400;500;600;700&display=swap
+```
+
+Each filename ends in the first 8 hex characters of the file's SHA-256 (e.g.
+`inter-latin.7607354f.woff2`). CloudFront serves `/fonts/*.woff2` with
+`Cache-Control: public, max-age=31536000, immutable`, so a changed font must
+get a new name, and the build fails if a name and its bytes disagree, or if a
+page links to a font that isn't there. To refresh or add a font: fetch the CSS
+above with a modern browser User-Agent, download the `latin` and `latin-ext`
+files, rename them with their hash, and update the partial.
+
+Both families are under the SIL Open Font License; the licence texts ship
+alongside the fonts.
 
 ## Adding a post
 
