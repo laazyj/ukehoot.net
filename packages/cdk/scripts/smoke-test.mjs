@@ -8,6 +8,7 @@
 //   4. Sample of sitemap URLs all return 200
 //   5. Unknown path returns 404 + custom 404 page body
 //   6. www -> apex 301 canonicalisation
+//   7. Preloaded fonts 200 + font/woff2 + immutable Cache-Control
 //
 // Env:
 //   BASE_URL          default https://ukehoot.net
@@ -102,6 +103,8 @@ console.log(
   `Smoke testing ${BASE_URL}${EXPECTED_SHA ? ` (sha=${EXPECTED_SHA.slice(0, 7)})` : ""} …`,
 );
 
+let homepageHtml = "";
+
 // -------- 1. Homepage (with SHA assertion + retries for cache propagation) --------
 await step("homepage 200 + title" + (EXPECTED_SHA ? " + build-sha" : ""), async () => {
   await withRetry("homepage", async () => {
@@ -110,6 +113,7 @@ await step("homepage 200 + title" + (EXPECTED_SHA ? " + build-sha" : ""), async 
     const ct = res.headers.get("content-type") ?? "";
     expect(ct.includes("text/html"), `expected text/html content-type, got "${ct}"`);
     const body = await res.text();
+    homepageHtml = body;
     expect(body.includes(SITE_TITLE), `homepage missing site title "${SITE_TITLE}"`);
     if (EXPECTED_SHA) {
       const tag = `<meta name="build-sha" content="${EXPECTED_SHA}"`;
@@ -190,6 +194,27 @@ if (checkWww) {
 } else {
   console.log(`  - www → apex skipped (BASE_URL host ${apex} != ${CANONICAL_HOST})`);
 }
+
+// -------- 7. Self-hosted fonts are cached as immutable --------
+await step("preloaded fonts 200 + immutable cache", async () => {
+  const hrefs = [...homepageHtml.matchAll(/<link rel="preload" href="([^"]+\.woff2)"/g)].map(
+    (m) => new URL(m[1], `${BASE_URL}/`).href,
+  );
+  expect(hrefs.length > 0, "homepage preloads no fonts");
+  await Promise.all(
+    hrefs.map(async (url) => {
+      const res = await request(url, { method: "HEAD" });
+      expect(res.status === 200, `${url} → ${res.status}`);
+      const ct = res.headers.get("content-type") ?? "";
+      expect(ct === "font/woff2", `${url} content-type "${ct}"`);
+      const cc = res.headers.get("cache-control") ?? "";
+      expect(
+        cc.includes("immutable") && cc.includes("max-age=31536000"),
+        `${url} cache-control "${cc}"`,
+      );
+    }),
+  );
+});
 
 // -------- summary --------
 const failed = results.filter((r) => !r.ok);

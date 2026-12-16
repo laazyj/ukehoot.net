@@ -1,4 +1,5 @@
 import { Buffer } from "node:buffer";
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
@@ -8,6 +9,29 @@ import rssPlugin from "@11ty/eleventy-plugin-rss";
 import syntaxHighlight from "@11ty/eleventy-plugin-syntaxhighlight";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
+// Fonts are cached as immutable (see "Fonts" in the README): fail the build if
+// a font's name lacks its content hash or a page links to a missing font.
+function checkFonts(outputDir, results) {
+  const fontsDir = path.join(outputDir, "fonts");
+  const fonts = new Set(fs.readdirSync(fontsDir).filter((f) => f.endsWith(".woff2")));
+  const problems = [];
+  for (const name of fonts) {
+    const hash = createHash("sha256")
+      .update(fs.readFileSync(path.join(fontsDir, name)))
+      .digest("hex")
+      .slice(0, 8);
+    if (!name.endsWith(`.${hash}.woff2`)) problems.push(`${name} should end .${hash}.woff2`);
+  }
+  for (const { url, content } of results) {
+    for (const [, name] of String(content).matchAll(/fonts\/([\w.-]+\.woff2)/g)) {
+      if (!fonts.has(name)) problems.push(`${url} references missing fonts/${name}`);
+    }
+  }
+  if (problems.length) {
+    throw new Error(`Font check failed:\n  ${[...new Set(problems)].join("\n  ")}`);
+  }
+}
 
 export default function (eleventyConfig) {
   eleventyConfig.addPlugin(rssPlugin);
@@ -24,6 +48,8 @@ export default function (eleventyConfig) {
   // it through verbatim so post pages can reference photo-1.jpg etc. by
   // simple relative URL.
   eleventyConfig.addPassthroughCopy("content/posts/**/*.{jpg,jpeg,png,gif,mp4,webm,mp3}");
+
+  eleventyConfig.on("eleventy.after", ({ dir, results }) => checkFonts(dir.output, results));
 
   eleventyConfig.addGlobalData("currentYear", () => new Date().getFullYear());
   eleventyConfig.addGlobalData("analytics", () => ({

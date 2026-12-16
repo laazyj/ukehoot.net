@@ -62,12 +62,12 @@
         "Handler": "index.handler",
         "Layers": [
           {
-            "Ref": "ukehootnetdeployAwsCliLayer5F0E596B",
+            "Ref": "ukehootnetfontsDeployAwsCliLayer908F877A",
           },
         ],
         "LoggingConfig": {
           "LogGroup": {
-            "Ref": "ukehootnetdeployLogGroupF02868C3",
+            "Ref": "ukehootnetfontsDeployLogGroup5D880484",
           },
         },
         "MemorySize": 256,
@@ -572,6 +572,10 @@
             "Key": "aws-cdk:cr-owned:4ffd1f18",
             "Value": "true",
           },
+          {
+            "Key": "aws-cdk:cr-owned:fonts/:5e27332a",
+            "Value": "true",
+          },
         ],
         "VersioningConfiguration": {
           "Status": "Enabled",
@@ -1061,6 +1065,10 @@ async function handler(event) {
       "Type": "AWS::CloudFront::OriginAccessControl",
     },
     "ukehootnetdeployAwsCliLayer5F0E596B": {
+      "DependsOn": [
+        "ukehootnetfontsDeployAwsCliLayer908F877A",
+        "ukehootnetfontsDeployCustomResource256MiB5E37E99E",
+      ],
       "Properties": {
         "Content": {
           "S3Bucket": "cdk-hnb659fds-assets-111111111111-eu-west-2",
@@ -1072,6 +1080,10 @@ async function handler(event) {
     },
     "ukehootnetdeployCustomResource256MiB71D3657A": {
       "DeletionPolicy": "Delete",
+      "DependsOn": [
+        "ukehootnetfontsDeployAwsCliLayer908F877A",
+        "ukehootnetfontsDeployCustomResource256MiB5E37E99E",
+      ],
       "Properties": {
         "DestinationBucketName": {
           "Ref": "ukehootnetbucket97BA971F",
@@ -1081,6 +1093,9 @@ async function handler(event) {
         },
         "DistributionPaths": [
           "/*",
+        ],
+        "Exclude": [
+          "fonts/*.woff2",
         ],
         "OutputObjectKeys": true,
         "Prune": true,
@@ -1103,6 +1118,61 @@ async function handler(event) {
       "UpdateReplacePolicy": "Delete",
     },
     "ukehootnetdeployLogGroupF02868C3": {
+      "DeletionPolicy": "Retain",
+      "Properties": {
+        "RetentionInDays": 731,
+      },
+      "Type": "AWS::Logs::LogGroup",
+      "UpdateReplacePolicy": "Retain",
+    },
+    "ukehootnetfontsDeployAwsCliLayer908F877A": {
+      "Properties": {
+        "Content": {
+          "S3Bucket": "cdk-hnb659fds-assets-111111111111-eu-west-2",
+          "S3Key": "<asset-hash>.zip",
+        },
+        "Description": "/opt/awscli/aws",
+      },
+      "Type": "AWS::Lambda::LayerVersion",
+    },
+    "ukehootnetfontsDeployCustomResource256MiB5E37E99E": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "DestinationBucketKeyPrefix": "fonts/",
+        "DestinationBucketName": {
+          "Ref": "ukehootnetbucket97BA971F",
+        },
+        "Exclude": [
+          "*",
+        ],
+        "Include": [
+          "*.woff2",
+        ],
+        "OutputObjectKeys": true,
+        "Prune": true,
+        "RetainOnDelete": false,
+        "ServiceToken": {
+          "Fn::GetAtt": [
+            "CustomCDKBucketDeployment8693BB64968944B69AAFB0CC9EB8756C256MiB5F7BD223",
+            "Arn",
+          ],
+        },
+        "SourceBucketNames": [
+          "cdk-hnb659fds-assets-111111111111-eu-west-2",
+        ],
+        "SourceObjectKeys": [
+          "<asset-hash>.zip",
+        ],
+        "SystemMetadata": {
+          "cache-control": "public, max-age=31536000, immutable",
+          "content-type": "font/woff2",
+        },
+        "WaitForDistributionInvalidation": true,
+      },
+      "Type": "Custom::CDKBucketDeployment",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "ukehootnetfontsDeployLogGroup5D880484": {
       "DeletionPolicy": "Retain",
       "Properties": {
         "RetentionInDays": 731,
