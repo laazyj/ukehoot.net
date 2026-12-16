@@ -24,13 +24,35 @@
     if (!banner) return;
     var stored = null;
     try { stored = localStorage.getItem(KEY); } catch (e) {}
+    window.dataLayer = window.dataLayer || [];
+    function gtag() { dataLayer.push(arguments); }
+    var loaded = false;
+    // gtag.js is only fetched once the visitor accepts, so nothing reaches
+    // Google without consent. A change of mind on the same page is passed to
+    // the already-loaded tag as a consent update.
+    function applyConsent(granted) {
+      if (loaded) {
+        gtag("consent", "update", { analytics_storage: granted ? "granted" : "denied" });
+      } else if (granted) {
+        loaded = true;
+        gtag("consent", "default", {
+          ad_storage: "denied",
+          ad_user_data: "denied",
+          ad_personalization: "denied",
+        });
+        gtag("js", new Date());
+        gtag("config", "{{ analytics.measurementId }}", { anonymize_ip: true });
+        var s = document.createElement("script");
+        s.async = true;
+        s.src = "https://www.googletagmanager.com/gtag/js?id={{ analytics.measurementId }}";
+        document.head.appendChild(s);
+      }
+    }
     function show() { banner.hidden = false; }
     function hide() { banner.hidden = true; }
     function set(value) {
       try { localStorage.setItem(KEY, value); } catch (e) {}
-      if (value === "granted" && typeof gtag === "function") {
-        gtag("consent", "update", { analytics_storage: "granted" });
-      }
+      applyConsent(value === "granted");
       hide();
     }
     banner.addEventListener("click", function (e) {
@@ -47,7 +69,8 @@
       e.preventDefault();
       show();
     });
-    if (stored !== "granted" && stored !== "denied") show();
+    if (stored === "granted") applyConsent(true);
+    else if (stored !== "denied") show();
   })();
 </script>
 {% endif %}
