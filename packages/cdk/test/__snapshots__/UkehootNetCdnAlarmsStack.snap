@@ -196,6 +196,99 @@
       },
       "Type": "AWS::CloudWatch::Alarm",
     },
+    "ukehootnetcdnAlarmsDefaultBehaviorViewerResponseExecutionErrorsAlarm7FB2D7B0": {
+      "Properties": {
+        "AlarmActions": [
+          {
+            "Fn::ImportValue": "UkehootNetUsEast1AlertsStack:ExportsOutputRefukehootnetusEast1AlertsF44D0857E17B2A0C",
+          },
+        ],
+        "AlarmDescription": "CloudFront Function on default behavior (viewer-response) is raising execution errors. Threshold: > 0 errors in 1 minute.",
+        "AlarmName": "ukehoot-net-cdn-alarms-stack/ukehoot-net/cdn-alarms/default-behavior-viewer-response-execution-errors",
+        "ComparisonOperator": "GreaterThanThreshold",
+        "DatapointsToAlarm": 1,
+        "Dimensions": [
+          {
+            "Name": "FunctionName",
+            "Value": "UkehootNetSiteStack-cache-control",
+          },
+          {
+            "Name": "Region",
+            "Value": "Global",
+          },
+        ],
+        "EvaluationPeriods": 1,
+        "MetricName": "FunctionExecutionErrors",
+        "Namespace": "AWS/CloudFront",
+        "Period": 60,
+        "Statistic": "Sum",
+        "Threshold": 0,
+        "TreatMissingData": "notBreaching",
+      },
+      "Type": "AWS::CloudWatch::Alarm",
+    },
+    "ukehootnetcdnAlarmsDefaultBehaviorViewerResponseThrottlesAlarm5CB1524C": {
+      "Properties": {
+        "AlarmActions": [
+          {
+            "Fn::ImportValue": "UkehootNetUsEast1AlertsStack:ExportsOutputRefukehootnetusEast1AlertsF44D0857E17B2A0C",
+          },
+        ],
+        "AlarmDescription": "CloudFront Function on default behavior (viewer-response) is being throttled - likely exceeding its 1ms compute budget. Threshold: > 0 throttles in 1 minute.",
+        "AlarmName": "ukehoot-net-cdn-alarms-stack/ukehoot-net/cdn-alarms/default-behavior-viewer-response-throttles",
+        "ComparisonOperator": "GreaterThanThreshold",
+        "DatapointsToAlarm": 1,
+        "Dimensions": [
+          {
+            "Name": "FunctionName",
+            "Value": "UkehootNetSiteStack-cache-control",
+          },
+          {
+            "Name": "Region",
+            "Value": "Global",
+          },
+        ],
+        "EvaluationPeriods": 1,
+        "MetricName": "FunctionThrottles",
+        "Namespace": "AWS/CloudFront",
+        "Period": 60,
+        "Statistic": "Sum",
+        "Threshold": 0,
+        "TreatMissingData": "notBreaching",
+      },
+      "Type": "AWS::CloudWatch::Alarm",
+    },
+    "ukehootnetcdnAlarmsDefaultBehaviorViewerResponseValidationErrorsAlarm0862D902": {
+      "Properties": {
+        "AlarmActions": [
+          {
+            "Fn::ImportValue": "UkehootNetUsEast1AlertsStack:ExportsOutputRefukehootnetusEast1AlertsF44D0857E17B2A0C",
+          },
+        ],
+        "AlarmDescription": "CloudFront Function on default behavior (viewer-response) is producing validation errors. Threshold: > 0 errors in 1 minute.",
+        "AlarmName": "ukehoot-net-cdn-alarms-stack/ukehoot-net/cdn-alarms/default-behavior-viewer-response-validation-errors",
+        "ComparisonOperator": "GreaterThanThreshold",
+        "DatapointsToAlarm": 1,
+        "Dimensions": [
+          {
+            "Name": "FunctionName",
+            "Value": "UkehootNetSiteStack-cache-control",
+          },
+          {
+            "Name": "Region",
+            "Value": "Global",
+          },
+        ],
+        "EvaluationPeriods": 1,
+        "MetricName": "FunctionValidationErrors",
+        "Namespace": "AWS/CloudFront",
+        "Period": 60,
+        "Statistic": "Sum",
+        "Threshold": 0,
+        "TreatMissingData": "notBreaching",
+      },
+      "Type": "AWS::CloudWatch::Alarm",
+    },
     "ukehootnetcdnAlarmsErrorRateAlarm778D024B": {
       "Properties": {
         "AlarmActions": [

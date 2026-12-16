@@ -12,17 +12,18 @@ moving parts (the builder block, the dependency block, and the
 
 ## File map
 
-| File                                                           | Role                                                                                                                                                              |
-| -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [`src/app.ts`](./src/app.ts)                                   | Entry point. Builds the `App`, the five application stacks, and the standalone CI OIDC stack. `CONFIG` holds domain and region; installs the ASCII text policy.   |
-| [`src/system.ts`](./src/system.ts)                             | The composition root — the `compose(...)` call that wires every builder.                                                                                          |
-| [`src/stacks/ci-oidc-stack.ts`](./src/stacks/ci-oidc-stack.ts) | Standalone OIDC provider + the CI roles (`GitHubActionsDeployRole`, `GitHubActionsDiffRole`) assumed by `.github/workflows/`.                                     |
-| [`src/redirect-function.ts`](./src/redirect-function.ts)       | The CloudFront viewer-request function source: `www`→apex + KVS-backed Tumblr-URL 301s. Only the string between the backticks ships to the edge.                  |
-| [`src/redirects.ts`](./src/redirects.ts)                       | Synth-time loader and validator for `redirects.json`. Not deployed to CloudFront.                                                                                 |
-| [`src/zone-records.ts`](./src/zone-records.ts)                 | DNS records for the zone (Livemail mail/DKIM, MX, SPF/DMARC). Apex and `www` ALIASes are added in `system.ts` because they depend on the CloudFront distribution. |
-| [`redirects.json`](./redirects.json)                           | Map of legacy Tumblr URL paths → new paths. Compiled into a CloudFront KeyValueStore at synth time after validation by `src/redirects.ts`.                        |
-| [`scripts/`](./scripts/)                                       | Post-deploy operational scripts: smoke test, redirect verification, IndexNow ping.                                                                                |
-| [`test/`](./test/)                                             | Vitest snapshot tests + functional assertions. Snapshots are committed and reviewed in PRs.                                                                       |
+| File                                                               | Role                                                                                                                                                              |
+| ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`src/app.ts`](./src/app.ts)                                       | Entry point. Builds the `App`, the five application stacks, and the standalone CI OIDC stack. `CONFIG` holds domain and region; installs the ASCII text policy.   |
+| [`src/system.ts`](./src/system.ts)                                 | The composition root — the `compose(...)` call that wires every builder.                                                                                          |
+| [`src/stacks/ci-oidc-stack.ts`](./src/stacks/ci-oidc-stack.ts)     | Standalone OIDC provider + the CI roles (`GitHubActionsDeployRole`, `GitHubActionsDiffRole`) assumed by `.github/workflows/`.                                     |
+| [`src/redirect-function.ts`](./src/redirect-function.ts)           | The CloudFront viewer-request function source: `www`→apex + KVS-backed Tumblr-URL 301s. Only the string between the backticks ships to the edge.                  |
+| [`src/cache-control-function.ts`](./src/cache-control-function.ts) | The CloudFront viewer-response function source: a one-day browser `Cache-Control` on images and other media.                                                      |
+| [`src/redirects.ts`](./src/redirects.ts)                           | Synth-time loader and validator for `redirects.json`. Not deployed to CloudFront.                                                                                 |
+| [`src/zone-records.ts`](./src/zone-records.ts)                     | DNS records for the zone (Livemail mail/DKIM, MX, SPF/DMARC). Apex and `www` ALIASes are added in `system.ts` because they depend on the CloudFront distribution. |
+| [`redirects.json`](./redirects.json)                               | Map of legacy Tumblr URL paths → new paths. Compiled into a CloudFront KeyValueStore at synth time after validation by `src/redirects.ts`.                        |
+| [`scripts/`](./scripts/)                                           | Post-deploy operational scripts: smoke test, redirect verification, IndexNow ping.                                                                                |
+| [`test/`](./test/)                                                 | Vitest snapshot tests + functional assertions. Snapshots are committed and reviewed in PRs.                                                                       |
 
 ## Stack architecture
 
