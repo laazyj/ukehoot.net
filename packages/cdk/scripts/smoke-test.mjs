@@ -2,11 +2,11 @@
 // Post-deploy smoke test: verify the live site is healthy after a deploy.
 //
 // Probes (each with retry/backoff to absorb CloudFront invalidation):
-//   1. Homepage 200 + site title + matching <meta name="build-sha">
+//   1. Homepage 200 + site title + matching <meta name="build-sha">, revalidated
 //   2. RSS feed 200 + valid XML with at least one <item>/<entry>
 //   3. Sitemap 200 + valid XML with at least one <loc>
 //   4. Sample of sitemap URLs all return 200
-//   5. Unknown path returns 404 + custom 404 page body
+//   5. Unknown path returns 404 + custom 404 page body, revalidated on each visit
 //   6. www -> apex 301 canonicalisation
 //   7. Preloaded fonts 200 + font/woff2 + immutable Cache-Control
 //
@@ -79,6 +79,15 @@ function expect(cond, message) {
   if (!cond) throw new Error(message);
 }
 
+// Exact match, so a doubled header ("a, b") fails rather than passing a
+// substring check.
+const REVALIDATE = "public, max-age=0, must-revalidate";
+const IMMUTABLE = "public, max-age=31536000, immutable";
+function expectCacheControl(res, expected, label) {
+  const cc = res.headers.get("cache-control");
+  expect(cc === expected, `${label} Cache-Control is "${cc}", expected "${expected}"`);
+}
+
 /** Crude but dependency-free: pull `<loc>…</loc>` values from a sitemap. */
 function extractLocs(xml) {
   const out = [];
@@ -104,6 +113,8 @@ console.log(
 );
 
 let homepageHtml = "";
+/** @type {Response} */
+let homepageRes;
 
 // -------- 1. Homepage (with SHA assertion + retries for cache propagation) --------
 await step("homepage 200 + title" + (EXPECTED_SHA ? " + build-sha" : ""), async () => {
@@ -122,7 +133,10 @@ await step("homepage 200 + title" + (EXPECTED_SHA ? " + build-sha" : ""), async 
         `homepage build-sha mismatch (looking for ${tag}); cache may still be propagating`,
       );
     }
+    homepageRes = res;
   });
+  // The edge sets this on every response, so it needs no retry.
+  expectCacheControl(homepageRes, REVALIDATE, "homepage");
 });
 
 // -------- 2. RSS feed --------
@@ -170,7 +184,7 @@ await step(
 );
 
 // -------- 5. 404 path serves custom 404 page --------
-await step("unknown path → 404 + custom 404 body", async () => {
+await step("unknown path → 404 + custom 404 body, revalidated", async () => {
   const probePath = `/__smoke-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
   const res = await request(`${BASE_URL}${probePath}`, { redirect: "follow" });
   expect(res.status === 404, `expected 404, got ${res.status}`);
@@ -179,6 +193,7 @@ await step("unknown path → 404 + custom 404 body", async () => {
     body.includes(NOT_FOUND_MARKER),
     `404 body missing marker "${NOT_FOUND_MARKER}" — wrong page served?`,
   );
+  expectCacheControl(res, REVALIDATE, "404");
 });
 
 // -------- 6. www → apex canonicalisation --------
@@ -207,11 +222,7 @@ await step("preloaded fonts 200 + immutable cache", async () => {
       expect(res.status === 200, `${url} → ${res.status}`);
       const ct = res.headers.get("content-type") ?? "";
       expect(ct === "font/woff2", `${url} content-type "${ct}"`);
-      const cc = res.headers.get("cache-control") ?? "";
-      expect(
-        cc.includes("immutable") && cc.includes("max-age=31536000"),
-        `${url} cache-control "${cc}"`,
-      );
+      expectCacheControl(res, IMMUTABLE, url);
     }),
   );
 });

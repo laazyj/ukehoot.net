@@ -71,6 +71,15 @@ auto-generate the SSM-parameter + custom-resource plumbing for cross-region
 edges. Deployment order is inferred from the references, so no `addDependency`
 calls are needed.
 
+## Browser caching
+
+Only the self-hosted fonts carry a `Cache-Control` in S3 (immutable; see
+"Fonts" in the [site README](../site/README.md)). The distribution's response
+headers policy (`system.ts`) gives every other response, the 404 page included,
+`public, max-age=0, must-revalidate`, so browsers revalidate on each visit (a
+cheap 304) and a deploy shows straight away. That policy also carries the
+security headers of the AWS-managed `SecurityHeadersPolicy` it replaces.
+
 ## CDK scripts
 
 Run from the repo root (each `cdk:*` script runs the cdk build + site build
@@ -88,7 +97,7 @@ first via Nx's task graph):
 ## Post-deploy / one-off scripts
 
 ```sh
-npm run site:smoke              # post-deploy smoke (homepage, feed, sitemap, sample, 404, www→apex, font caching)
+npm run site:smoke              # post-deploy smoke (homepage, feed, sitemap, sample, 404, www→apex, caching)
 npm run site:check-redirects    # validate live 301s match redirects.json
 npm run indexnow:ping           # notify search engines of fresh content
 ```
