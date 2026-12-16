@@ -98,6 +98,28 @@ describe("app synthesis", () => {
     });
   });
 
+  describe("browser caching", () => {
+    // override must stay false to keep the fonts' immutable header (system.ts).
+    it("adds a revalidate Cache-Control only where the origin sets none", () => {
+      stackTemplate(app, "UkehootNetSiteStack").hasResourceProperties(
+        "AWS::CloudFront::ResponseHeadersPolicy",
+        {
+          ResponseHeadersPolicyConfig: Match.objectLike({
+            CustomHeadersConfig: {
+              Items: [
+                {
+                  Header: "Cache-Control",
+                  Value: "public, max-age=0, must-revalidate",
+                  Override: false,
+                },
+              ],
+            },
+          }),
+        },
+      );
+    });
+  });
+
   describe("CDN alarms", () => {
     // Recommended-alarm coverage from composureCDK — if this drops to zero,
     // someone has flipped `recommendedAlarms(false)` on the cdn builder.
