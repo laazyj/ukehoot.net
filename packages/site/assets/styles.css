@@ -635,6 +635,10 @@ a.card .title {
   font-weight: 500;
   font-size: 1.02rem;
   line-height: 1.35;
+  /* Some imported titles are bare URLs. `anywhere` (not `break-word`) also
+     shrinks the title's min-content, so a long URL can't widen the grid
+     column and push the page wider than a phone screen. */
+  overflow-wrap: anywhere;
 }
 
 /* ------------------------------ Article (post page) -------------- */
