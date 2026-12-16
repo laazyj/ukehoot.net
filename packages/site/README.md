@@ -11,7 +11,7 @@ Posts are Markdown, layouts are Nunjucks.
 | `content/`           | Standalone pages: `about.md`, `index.njk`, `404.md`, `feed.njk`, `sitemap.njk`, `archive.njk`, `year.njk`, `robots.njk`.                                |
 | `_data/`             | Site-wide data (`site.json`).                                                                                                                           |
 | `_includes/`         | Shared layouts and partials.                                                                                                                            |
-| `assets/`            | Images and static assets that Eleventy fingerprints / processes.                                                                                        |
+| `assets/`            | The stylesheet, inlined into every page (not published on its own).                                                                                     |
 | `static/`            | Files copied through unchanged (favicons, IndexNow verification file, self-hosted `fonts/`).                                                            |
 | `scripts/`           | Build-time helpers — currently the one-shot Tumblr importer (`import-tumblr.mjs`) that produced the migrated archive and `packages/cdk/redirects.json`. |
 | `eleventy.config.js` | Eleventy configuration.                                                                                                                                 |
@@ -43,7 +43,7 @@ Optional environment variables (see [`.env.example`](./.env.example)):
 
 There is a single stylesheet, [`assets/styles.css`](./assets/styles.css). The
 `inlineFile` shortcode inlines it into every page's `<style>` (one fewer request,
-instant first paint), and it is also passed through to `/assets/styles.css`.
+instant first paint), so it is not published as a file of its own.
 
 CSS is linted with [stylelint](https://stylelint.org/)
 (`stylelint-config-standard`); config lives in

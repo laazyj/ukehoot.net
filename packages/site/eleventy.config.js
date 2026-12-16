@@ -42,7 +42,6 @@ export default function (eleventyConfig) {
     md.enable(["replacements", "smartquotes"]);
   });
 
-  eleventyConfig.addPassthroughCopy({ assets: "assets" });
   eleventyConfig.addPassthroughCopy({ static: "/" });
   // Media lives alongside each post under content/posts/<YYYY>/<slug>/. Pass
   // it through verbatim so post pages can reference photo-1.jpg etc. by
@@ -61,7 +60,9 @@ export default function (eleventyConfig) {
   }));
 
   // Inline a file's contents verbatim. Used to ship the stylesheet inside
-  // each page's <style> — one fewer HTTP request, instant first paint.
+  // each page's <style> — one fewer HTTP request, instant first paint. It is
+  // outside the input dir, so watch it for `site:start` reloads.
+  eleventyConfig.addWatchTarget("assets/");
   eleventyConfig.addShortcode("inlineFile", (relPath) =>
     fs.readFileSync(path.join(__dirname, relPath), "utf8"),
   );
