@@ -33,6 +33,15 @@ function checkFonts(outputDir, results) {
   }
 }
 
+// Fail the build if the 404 page has a relative URL (see the `rel` filter).
+function checkNotFoundPage(results) {
+  const page = results.find((r) => r.url === "/404.html");
+  const relative = String(page?.content).match(/(?:href|src)="\.|url\("\./g);
+  if (relative) {
+    throw new Error(`404.html has ${relative.length} relative URL(s): see rootRelativeUrls`);
+  }
+}
+
 export default function (eleventyConfig) {
   eleventyConfig.addPlugin(rssPlugin);
   eleventyConfig.addPlugin(syntaxHighlight);
@@ -49,7 +58,10 @@ export default function (eleventyConfig) {
   // simple relative URL.
   eleventyConfig.addPassthroughCopy("content/posts/**/*.{jpg,jpeg,png,gif,mp4,webm,mp3}");
 
-  eleventyConfig.on("eleventy.after", ({ dir, results }) => checkFonts(dir.output, results));
+  eleventyConfig.on("eleventy.after", ({ dir, results }) => {
+    checkFonts(dir.output, results);
+    checkNotFoundPage(results);
+  });
 
   eleventyConfig.addGlobalData("currentYear", () => new Date().getFullYear());
   eleventyConfig.addGlobalData("analytics", () => ({
@@ -78,11 +90,14 @@ export default function (eleventyConfig) {
     return `<div class="yt-embed"><button type="button" class="yt-embed-btn" data-yt-id="${id}" aria-label="${label}"><img class="yt-embed-thumb" src="${thumb}" alt="" loading="lazy" width="480" height="360" /><span class="yt-embed-play" aria-hidden="true"></span></button></div>`;
   });
 
-  // Convert a root-absolute path ("/assets/x.css") into a path relative to
-  // the current page. Lets the site render under any URL prefix without a
-  // build-time pathPrefix flag.
+  // Convert a root-absolute path ("/logo.svg") into a path relative to the
+  // current page. Lets the site render under any URL prefix without a
+  // build-time pathPrefix flag. CloudFront serves the 404 page at whatever path
+  // was missing, where no relative path reaches the root, so it sets
+  // `rootRelativeUrls` to keep paths as given.
   eleventyConfig.addFilter("rel", function (target) {
     if (typeof target !== "string" || !target.startsWith("/")) return target;
+    if (this.ctx?.rootRelativeUrls) return target;
     const pageUrl =
       (this.page && this.page.url) || (this.ctx && this.ctx.page && this.ctx.page.url) || "/";
     const depth = pageUrl.split("/").filter(Boolean).length;
