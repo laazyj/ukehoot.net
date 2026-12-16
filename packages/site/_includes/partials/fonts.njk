@@ -22,9 +22,13 @@
 {%- endfor %}
 {#- Metric-matched fallbacks, so text doesn't reflow when the web font swaps
     in: see "Fonts" in the site README. Pages set font-family from these stacks. #}
-    :root { --font-serif: Fraunces, "Fraunces Fallback", Georgia, serif; --font-sans: Inter, "Inter Fallback", system-ui, sans-serif; }
+    :root { --font-serif: Fraunces, "Fraunces Fallback", "Fraunces Fallback Noto", Georgia, serif; --font-sans: Inter, "Inter Fallback", "Inter Fallback Roboto", system-ui, sans-serif; }
     @font-face { font-family: "Fraunces Fallback"; font-weight: 500; src: local("Georgia"); size-adjust: 106.3%; ascent-override: 92%; descent-override: 24%; line-gap-override: 0%; }
     @font-face { font-family: "Fraunces Fallback"; font-weight: 700; src: local("Georgia Bold"), local("Georgia-Bold"); size-adjust: 94.4%; ascent-override: 103.6%; descent-override: 27%; line-gap-override: 0%; }
     @font-face { font-family: "Inter Fallback"; font-weight: 400; src: local("Arial"), local("ArialMT"); size-adjust: 107.1%; ascent-override: 90.4%; descent-override: 22.5%; line-gap-override: 0%; }
     @font-face { font-family: "Inter Fallback"; font-weight: 700; src: local("Arial Bold"), local("Arial-BoldMT"); size-adjust: 102.5%; ascent-override: 94.5%; descent-override: 23.5%; line-gap-override: 0%; }
+    @font-face { font-family: "Fraunces Fallback Noto"; font-weight: 500; src: local("Noto Serif Regular"), local("NotoSerif-Regular"), local("Noto Serif"), local("NotoSerif"); size-adjust: 98.5%; ascent-override: 99.2%; descent-override: 25.9%; line-gap-override: 0%; }
+    @font-face { font-family: "Fraunces Fallback Noto"; font-weight: 700; src: local("Noto Serif Bold"), local("NotoSerif-Bold"); size-adjust: 95.6%; ascent-override: 102.3%; descent-override: 26.7%; line-gap-override: 0%; }
+    @font-face { font-family: "Inter Fallback Roboto"; font-weight: 400; src: local("Roboto Regular"), local("Roboto-Regular"), local("Roboto"); size-adjust: 107.4%; ascent-override: 90.2%; descent-override: 22.5%; line-gap-override: 0%; }
+    @font-face { font-family: "Inter Fallback Roboto"; font-weight: 700; src: local("Roboto Bold"), local("Roboto-Bold"); size-adjust: 108.9%; ascent-override: 89%; descent-override: 22.2%; line-gap-override: 0%; }
   </style>

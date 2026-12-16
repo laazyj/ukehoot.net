@@ -87,15 +87,14 @@ page links to a font that isn't there. To refresh or add a font: fetch the CSS
 above with a modern browser User-Agent, download the `latin` and `latin-ext`
 files, rename them with their hash, and update the partial.
 
-Until a font arrives the browser shows a fallback, `Fraunces Fallback`
-(Georgia) or `Inter Fallback` (Arial), resized in the same partial with
+Until a font arrives the browser shows a fallback: Georgia (or Noto Serif, as on
+Android) for Fraunces, and Arial (or Roboto) for Inter, resized in the same partial with
 `size-adjust` and the ascent and descent overrides so it takes up the same space
 and text doesn't jump when the font swaps in. The values follow
 [capsize](https://seek-oss.github.io/capsize/)'s formula, measured from the
 shipped files at the weights the site uses (Fraunces at the optical size its
-headings render at). Recompute them if a font file changes. Where Georgia or
-Arial isn't installed (Android, Linux) the stacks fall through to the next
-family, as before.
+headings render at). Recompute them if a font file changes. Where none of
+those fonts is installed the stacks fall through to the next family, unadjusted.
 
 Both families are under the SIL Open Font License; the licence texts ship
 alongside the fonts.
