@@ -62,12 +62,12 @@
         "Handler": "index.handler",
         "Layers": [
           {
-            "Ref": "ukehootnetdeployAwsCliLayer5F0E596B",
+            "Ref": "ukehootnetfontsDeployAwsCliLayer908F877A",
           },
         ],
         "LoggingConfig": {
           "LogGroup": {
-            "Ref": "ukehootnetdeployLogGroupF02868C3",
+            "Ref": "ukehootnetfontsDeployLogGroup5D880484",
           },
         },
         "MemorySize": 256,
@@ -1065,6 +1065,10 @@ async function handler(event) {
       "Type": "AWS::CloudFront::OriginAccessControl",
     },
     "ukehootnetdeployAwsCliLayer5F0E596B": {
+      "DependsOn": [
+        "ukehootnetfontsDeployAwsCliLayer908F877A",
+        "ukehootnetfontsDeployCustomResource256MiB5E37E99E",
+      ],
       "Properties": {
         "Content": {
           "S3Bucket": "cdk-hnb659fds-assets-111111111111-eu-west-2",
@@ -1077,6 +1081,7 @@ async function handler(event) {
     "ukehootnetdeployCustomResource256MiB71D3657A": {
       "DeletionPolicy": "Delete",
       "DependsOn": [
+        "ukehootnetfontsDeployAwsCliLayer908F877A",
         "ukehootnetfontsDeployCustomResource256MiB5E37E99E",
       ],
       "Properties": {
