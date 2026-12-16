@@ -46,6 +46,7 @@ import {
 import { createTopicBuilder, type TopicBuilderResult } from "@composurecdk/sns";
 import { outputs } from "@composurecdk/cloudformation";
 
+import { buildCacheControlFunctionCode } from "./cache-control-function.js";
 import { buildKvsImportData, buildRedirectFunctionCode } from "./redirect-function.js";
 import { loadRedirects } from "./redirects.js";
 import { ZONE_RECORDS } from "./zone-records.js";
@@ -248,6 +249,13 @@ export function createSystem(stacks: SystemStacks, options: SystemOptions) {
               keyValueStore: redirectKvs,
               code: FunctionCode.fromInline(buildRedirectFunctionCode(domain)),
               comment: "www to apex 301 + KVS-backed old-URL redirect map",
+            },
+            {
+              eventType: FunctionEventType.VIEWER_RESPONSE,
+              functionName: `${siteStack.stackName}-cache-control`,
+              runtime: FunctionRuntime.JS_2_0,
+              code: FunctionCode.fromInline(buildCacheControlFunctionCode()),
+              comment: "One-day browser Cache-Control on images and other media",
             },
           ],
         })

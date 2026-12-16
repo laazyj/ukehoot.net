@@ -872,6 +872,15 @@
                   ],
                 },
               },
+              {
+                "EventType": "viewer-response",
+                "FunctionARN": {
+                  "Fn::GetAtt": [
+                    "ukehootnetcdnDefaultBehaviorViewerResponseFn5B4A3441",
+                    "FunctionARN",
+                  ],
+                },
+              },
             ],
             "ResponseHeadersPolicyId": {
               "Ref": "ResponseHeaders84BC52D6",
@@ -1088,6 +1097,26 @@ async function handler(event) {
           "Runtime": "cloudfront-js-2.0",
         },
         "Name": "UkehootNetSiteStack-redirect",
+      },
+      "Type": "AWS::CloudFront::Function",
+    },
+    "ukehootnetcdnDefaultBehaviorViewerResponseFn5B4A3441": {
+      "Properties": {
+        "AutoPublish": true,
+        "FunctionCode": "var MEDIA = /\.(jpe?g|png|gif|webp|avif|svg|ico|mp4|webm|mp3)$/i;
+
+function handler(event) {
+  var res = event.response;
+  if (MEDIA.test(event.request.uri)) {
+    res.headers["cache-control"] = { value: "public, max-age=86400" };
+  }
+  return res;
+}",
+        "FunctionConfig": {
+          "Comment": "One-day browser Cache-Control on images and other media",
+          "Runtime": "cloudfront-js-2.0",
+        },
+        "Name": "UkehootNetSiteStack-cache-control",
       },
       "Type": "AWS::CloudFront::Function",
     },

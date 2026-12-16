@@ -9,6 +9,7 @@
 //   5. Unknown path returns 404 + custom 404 page body, revalidated on each visit
 //   6. www -> apex 301 canonicalisation
 //   7. Preloaded fonts 200 + font/woff2 + immutable Cache-Control
+//   8. The homepage's logo is cached for a day
 //
 // Env:
 //   BASE_URL          default https://ukehoot.net
@@ -225,6 +226,16 @@ await step("preloaded fonts 200 + immutable cache", async () => {
       expectCacheControl(res, IMMUTABLE, url);
     }),
   );
+});
+
+// -------- 8. Media is cached for a day --------
+await step("logo cached for a day", async () => {
+  const src = /<img class="brand-logo" src="([^"]+)"/.exec(homepageHtml)?.[1];
+  expect(src !== undefined, "homepage has no brand logo");
+  const res = await request(new URL(src, `${BASE_URL}/`).href, { method: "HEAD" });
+  expect(res.status === 200, `${src} → ${res.status}`);
+  const cc = res.headers.get("cache-control");
+  expect(cc === "public, max-age=86400", `${src} Cache-Control is "${cc}"`);
 });
 
 // -------- summary --------
