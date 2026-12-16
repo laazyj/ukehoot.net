@@ -60,7 +60,7 @@ body {
   margin: 0;
   background: var(--paper);
   color: var(--ink);
-  font-family: Inter, system-ui, sans-serif;
+  font-family: var(--font-sans);
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
 }
@@ -213,7 +213,7 @@ header.site nav a.active {
   margin: 0.5rem auto 1.5rem;
 }
 .hero-tagline {
-  font-family: Fraunces, Georgia, serif;
+  font-family: var(--font-serif);
   font-weight: 700;
   font-size: clamp(1.5rem, 4.5vw, 2.1rem);
   line-height: 1.15;
@@ -264,7 +264,7 @@ header.site nav a.active {
 /* ------------------------------ Buttons -------------------------- */
 .btn {
   display: inline-block;
-  font-family: Inter, system-ui, sans-serif;
+  font-family: var(--font-sans);
   font-size: 0.9rem;
   font-weight: 600;
   letter-spacing: 0.03em;
@@ -314,7 +314,7 @@ header.site nav a.active {
   color: var(--muted);
 }
 .band-song {
-  font-family: Fraunces, Georgia, serif;
+  font-family: var(--font-serif);
   font-weight: 700;
   font-size: clamp(1.55rem, 4vw, 2.3rem);
   line-height: 1.12;
@@ -378,7 +378,7 @@ header.site nav a.active {
   border-radius: 2px;
   background: #1ed760;
   color: #0a0a0a;
-  font-family: Inter, system-ui, sans-serif;
+  font-family: var(--font-sans);
   font-size: 0.9rem;
   font-weight: 600;
   letter-spacing: 0.02em;
@@ -534,7 +534,7 @@ header.site nav a.active {
 }
 .year-nav a {
   color: var(--ink);
-  font-family: Fraunces, Georgia, serif;
+  font-family: var(--font-serif);
   font-weight: 500;
   font-size: 1rem;
   text-decoration: none;
@@ -544,7 +544,7 @@ header.site nav a.active {
 }
 .year-nav a small {
   color: var(--muted);
-  font-family: Inter, system-ui, sans-serif;
+  font-family: var(--font-sans);
   font-size: 0.78rem;
   font-weight: 400;
 }
@@ -554,7 +554,7 @@ header.site nav a.active {
   margin: 0 0 3.5rem;
 }
 h2.year {
-  font-family: Fraunces, Georgia, serif;
+  font-family: var(--font-serif);
   font-weight: 700;
   font-size: 2.5rem;
   letter-spacing: -0.02em;
@@ -631,7 +631,7 @@ a.card time {
 }
 a.card .title {
   color: var(--ink);
-  font-family: Fraunces, Georgia, serif;
+  font-family: var(--font-serif);
   font-weight: 500;
   font-size: 1.02rem;
   line-height: 1.35;
@@ -643,7 +643,7 @@ article.post {
   margin: 0 auto;
 }
 article.post h1 {
-  font-family: Fraunces, Georgia, serif;
+  font-family: var(--font-serif);
   font-weight: 700;
   font-size: 2.1rem;
   line-height: 1.15;
@@ -675,7 +675,7 @@ article.post .meta time {
   border-radius: 999px;
 }
 article.post .post-body {
-  font-family: Fraunces, Georgia, serif;
+  font-family: var(--font-serif);
   font-weight: 500;
   font-size: 1.05rem;
   line-height: 1.7;
@@ -684,7 +684,7 @@ article.post .post-body p {
   margin: 0 0 1.1rem;
 }
 article.post .post-body h2 {
-  font-family: Fraunces, Georgia, serif;
+  font-family: var(--font-serif);
   font-weight: 700;
   font-size: 1.4rem;
   margin: 2.25rem 0 0.75rem;
@@ -714,7 +714,7 @@ article.post .post-body table {
   width: 100%;
   border-collapse: collapse;
   margin: 1.25rem 0 1.75rem;
-  font-family: Inter, system-ui, sans-serif;
+  font-family: var(--font-sans);
   font-size: 0.92rem;
 }
 article.post .post-body th,
@@ -849,12 +849,12 @@ article.post .post-body tbody tr:last-child td {
 
 .external-link {
   font-size: 1.1rem;
-  font-family: Fraunces, Georgia, serif;
+  font-family: var(--font-serif);
   margin: 0 0 1.5rem;
 }
 
 .big-quote {
-  font-family: Fraunces, Georgia, serif;
+  font-family: var(--font-serif);
   font-size: 1.3rem;
   font-style: italic;
   border-left: 3px solid var(--ink);
@@ -950,7 +950,7 @@ footer.site a:hover {
   }
 }
 .consent-msg {
-  font-family: Fraunces, Georgia, serif;
+  font-family: var(--font-serif);
   font-weight: 500;
   font-size: clamp(1.05rem, 2.4vw, 1.2rem);
   line-height: 1.35;
@@ -969,7 +969,7 @@ footer.site a:hover {
   flex-wrap: wrap;
 }
 .consent-btn {
-  font-family: Inter, system-ui, sans-serif;
+  font-family: var(--font-sans);
   font-size: 0.9rem;
   font-weight: 500;
   letter-spacing: 0.02em;
@@ -1037,7 +1037,7 @@ footer.site a:hover {
 .notice-poster__msg {
   max-width: 30rem;
   margin: 0 auto 1.4rem;
-  font-family: Fraunces, Georgia, serif;
+  font-family: var(--font-serif);
   font-weight: 700;
   font-size: clamp(1.5rem, 3.6vw, 2.2rem);
   line-height: 1.12;

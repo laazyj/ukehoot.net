@@ -20,4 +20,11 @@
 {%- for f in faces %}
     @font-face { font-family: {{ f.family }}; font-style: {{ f.style }}; font-weight: {{ f.weight }}; font-display: swap; src: url("{{ ('/fonts/' + f.file) | rel }}") format("woff2"); unicode-range: {{ f.range }}; }
 {%- endfor %}
+{#- Metric-matched fallbacks, so text doesn't reflow when the web font swaps
+    in: see "Fonts" in the site README. Pages set font-family from these stacks. #}
+    :root { --font-serif: Fraunces, "Fraunces Fallback", Georgia, serif; --font-sans: Inter, "Inter Fallback", system-ui, sans-serif; }
+    @font-face { font-family: "Fraunces Fallback"; font-weight: 500; src: local("Georgia"); size-adjust: 106.3%; ascent-override: 92%; descent-override: 24%; line-gap-override: 0%; }
+    @font-face { font-family: "Fraunces Fallback"; font-weight: 700; src: local("Georgia Bold"), local("Georgia-Bold"); size-adjust: 94.4%; ascent-override: 103.6%; descent-override: 27%; line-gap-override: 0%; }
+    @font-face { font-family: "Inter Fallback"; font-weight: 400; src: local("Arial"), local("ArialMT"); size-adjust: 107.1%; ascent-override: 90.4%; descent-override: 22.5%; line-gap-override: 0%; }
+    @font-face { font-family: "Inter Fallback"; font-weight: 700; src: local("Arial Bold"), local("Arial-BoldMT"); size-adjust: 102.5%; ascent-override: 94.5%; descent-override: 23.5%; line-gap-override: 0%; }
   </style>
