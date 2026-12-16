@@ -15,9 +15,9 @@ don't sell anything (we wouldn't know how).
 ## Analytics, only if you allow it
 
 UkeHoot uses Google Analytics to see which pages people actually read. It's off
-by default. Nothing is recorded until you choose **Accept** on the cookie
-banner. Choose **Reject** (or press Escape) and no analytics cookies are set and
-no analytics data is sent.
+by default: Google's analytics script isn't even loaded until you choose
+**Accept** on the cookie banner. Choose **Reject** (or press Escape) and no
+analytics cookies are set and no analytics data is sent.
 
 If you do accept, Google Analytics sets cookies and collects standard usage
 data: the pages you visit, rough (city-level) location, and basic device and
