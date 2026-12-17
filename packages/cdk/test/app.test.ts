@@ -190,10 +190,10 @@ describe("app synthesis", () => {
       },
     ];
 
-    it("lets only main assume the deploy role", () => {
+    it("lets only the production environment assume the deploy role", () => {
       const role = roleNamed("GitHubActionsDeployRole");
       expect(role.AssumeRolePolicyDocument).toEqual(
-        trustFor("repo:laazyj/ukehoot.net:ref:refs/heads/main"),
+        trustFor("repo:laazyj/ukehoot.net:environment:production"),
       );
       expect(role.Policies).toEqual(
         assumeOnly("AssumeCdkBootstrapRoles", [
