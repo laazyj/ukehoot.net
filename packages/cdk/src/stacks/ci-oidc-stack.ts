@@ -13,8 +13,9 @@ const DEFAULT_CDK_QUALIFIER = "hnb659fds";
 /**
  * Two roles, one per trust level:
  *
- * - `GitHubActionsDeployRole` deploys. Only workflows running on `main` (merged,
- *   reviewed code) may assume it.
+ * - `GitHubActionsDeployRole` deploys. Only jobs in the `production` GitHub
+ *   environment (limited to `main`: merged, reviewed code) may assume it.
+ *   Trusting the branch would admit any workflow on `main`, e.g. `claude.yml`.
  * - `GitHubActionsDiffRole` previews. Pull-request workflows run unreviewed code
  *   (the PR's own workflow file, build and dependency install scripts), so this
  *   role can only reach CDK's read-only lookup role: enough for a template diff,
@@ -44,7 +45,7 @@ export function addCiOidc(stack: Stack, options: CiOidcOptions): void {
         owner,
         repo,
         provider,
-        subjects: [githubActions.Subject.branch("main")],
+        subjects: [githubActions.Subject.environment("production")],
       }),
     )
     .description(`GitHub Actions deploy role for ${owner}/${repo}.`)

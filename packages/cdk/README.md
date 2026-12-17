@@ -231,7 +231,12 @@ cannot silently change what runs in CI.
 ### CI bootstrap (one-time)
 
 After the standard `cdk bootstrap` in [First-time setup](#first-time-setup),
-deploy the OIDC stack locally:
+create the **`production` environment** in GitHub (Settings → Environments)
+with deployment branches limited to `main`. Do this before deploying the OIDC
+stack: the deploy role trusts any job that names this environment, and GitHub
+creates an unprotected one the first time a workflow names it.
+
+Then deploy the OIDC stack locally:
 
 ```sh
 ALERT_EMAIL=alert@jasonduffett.org npm run cdk:deploy:stack -- UkehootNetCiOidcStack
@@ -256,9 +261,11 @@ GitHub:
 There are two roles, one per trust level, and each trusts one exact subject
 claim:
 
-- `GitHubActionsDeployRole` trusts only `repo:laazyj/ukehoot.net:ref:refs/heads/main`
-  and may assume CDK's deploy, publishing and lookup roles. Only `deploy.yml`
-  uses it.
+- `GitHubActionsDeployRole` trusts only `repo:laazyj/ukehoot.net:environment:production`
+  and may assume CDK's deploy, publishing and lookup roles. Only `deploy.yml`'s
+  job uses it, running in that environment. Trusting the environment rather
+  than the `main` branch keeps out other workflows that run on `main` and can
+  mint a token, such as `claude.yml`.
 - `GitHubActionsDiffRole` trusts only `repo:laazyj/ukehoot.net:pull_request` and
   may assume only CDK's read-only lookup role. `pr.yml` uses it, with a
   template-only diff (a change-set diff needs the deploy role).
