@@ -42,8 +42,10 @@ Optional environment variables (see [`.env.example`](./.env.example)):
 ## Styling
 
 There is a single stylesheet, [`assets/styles.css`](./assets/styles.css). The
-`inlineFile` shortcode inlines it into every page's `<style>` (one fewer request,
-instant first paint), so it is not published as a file of its own.
+`inlineCss` shortcode inlines it into every page's `<style>` (one fewer request,
+instant first paint), so it is not published as a file of its own. Production
+builds minify it with [Lightning CSS](https://lightningcss.dev/) (comments and
+whitespace only, no syntax rewriting); `site:start` inlines it as written.
 
 CSS is linted with [stylelint](https://stylelint.org/)
 (`stylelint-config-standard`); config lives in
