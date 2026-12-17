@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import rssPlugin from "@11ty/eleventy-plugin-rss";
 // @ts-expect-error -- @11ty/eleventy-plugin-syntaxhighlight ships no type declarations (TS 7016)
 import syntaxHighlight from "@11ty/eleventy-plugin-syntaxhighlight";
+import { transform } from "lightningcss";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -71,13 +72,30 @@ export default function (eleventyConfig) {
     sha: process.env.BUILD_SHA || process.env.GITHUB_SHA || "dev",
   }));
 
-  // Inline a file's contents verbatim. Used to ship the stylesheet inside
-  // each page's <style> — one fewer HTTP request, instant first paint. It is
-  // outside the input dir, so watch it for `site:start` reloads.
+  // Inline a stylesheet into each page's <style>: one fewer HTTP request,
+  // instant first paint. It is outside the input dir, so watch it for
+  // `site:start` reloads. Production builds minify it, as it lands in every
+  // page's <head>; `site:start` keeps it readable in DevTools. Each file is
+  // read once per build, not once per page.
   eleventyConfig.addWatchTarget("assets/");
-  eleventyConfig.addShortcode("inlineFile", (relPath) =>
-    fs.readFileSync(path.join(__dirname, relPath), "utf8"),
-  );
+  const inlined = new Map();
+  const minify = process.env.ELEVENTY_RUN_MODE === "build";
+  eleventyConfig.on("eleventy.before", () => inlined.clear());
+  eleventyConfig.addShortcode("inlineCss", (relPath) => {
+    let text = inlined.get(relPath);
+    if (text === undefined) {
+      text = fs.readFileSync(path.join(__dirname, relPath), "utf8");
+      if (minify) {
+        text = transform({
+          filename: relPath,
+          code: Buffer.from(text),
+          minify: true,
+        }).code.toString();
+      }
+      inlined.set(relPath, text);
+    }
+    return text;
+  });
 
   // A click-to-load YouTube facade. Ships a thumbnail plus play button and only
   // loads the cookie-setting player (via youtube-nocookie.com) when clicked, so
