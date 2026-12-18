@@ -30,14 +30,16 @@ export interface BuildAppOptions {
   readonly siteContentPath: string;
   /** Email address subscribed to both alarm topics. */
   readonly alertEmail: string;
+  /** CDK context. The CLI supplies `cdk.json`'s itself; tests pass it here. */
+  readonly context?: Record<string, unknown>;
 }
 
 /**
  * Constructs the App + stacks but does not call `synth()`. Tests import this
  * to snapshot the same wiring CDK actually deploys.
  */
-export function buildApp({ account, siteContentPath, alertEmail }: BuildAppOptions): App {
-  const app = new App();
+export function buildApp({ account, siteContentPath, alertEmail, context }: BuildAppOptions): App {
+  const app = new App({ context });
 
   // CloudFormation cannot store non-ASCII template text and rewrites it on
   // deploy, leaving `cdk diff` permanently dirty. `throw` rather than

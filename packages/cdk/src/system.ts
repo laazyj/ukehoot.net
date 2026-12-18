@@ -218,9 +218,10 @@ export function createSystem(stacks: SystemStacks, options: SystemOptions) {
         .withRecommendedThresholds({ sns: ref<TopicBuilderResult>("usEast1Alerts").get("topic") })
         .recommendedAlarms(false),
 
-      // Site. Builder defaults give us versioning, RETAIN, server access logging,
-      // 7-day multipart abort, and 365-day noncurrent expiration; only override
-      // where the personal-blog scale wants tighter retention than the defaults.
+      // Site. The bucket defaults that rollback and security rely on (versioning,
+      // RETAIN, block public access, SSL only, access logging, multipart abort)
+      // are pinned in test/app.test.ts. Only retention is tightened here, to
+      // suit a personal blog.
       bucket: createBucketBuilder()
         .serverAccessLogs({
           prefix: "logs/",
