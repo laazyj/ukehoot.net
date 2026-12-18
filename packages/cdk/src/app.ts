@@ -8,6 +8,7 @@ import { alarmActionsPolicy } from "@composurecdk/cloudwatch";
 import { ref } from "@composurecdk/core";
 import { type TopicBuilderResult, topicPolicyConflictPolicy } from "@composurecdk/sns";
 
+import { loadCdkContext, readDeployConfig } from "./config.js";
 import { loadRedirects } from "./redirects.js";
 import { addCiOidc } from "./stacks/ci-oidc-stack.js";
 import { createSystem } from "./system.js";
@@ -33,8 +34,8 @@ const CONFIG = {
 const SYSTEM_ID = "ukehoot.net";
 
 export interface BuildAppOptions {
-  /** AWS account ID. `undefined` produces an env-agnostic synth (cdk's default). */
-  readonly account: string | undefined;
+  /** AWS account ID every stack deploys to. */
+  readonly account: string;
   /** Directory whose contents are uploaded to the site bucket. */
   readonly siteContentPath: string;
   /** Email address subscribed to the alarm topic. */
@@ -131,12 +132,9 @@ export function buildApp({ account, siteContentPath, alertEmail, context }: Buil
 // Synth only when invoked as the cdk app entry. Importing from tests doesn't
 // trigger synth — keeps the wiring in one file without side-effecting on import.
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
-  const alertEmail = process.env.ALERT_EMAIL;
-  if (!alertEmail) {
-    throw new Error("ALERT_EMAIL is required, e.g. `export ALERT_EMAIL=you@example.com`.");
-  }
+  const { account, alertEmail } = readDeployConfig(process.env, loadCdkContext());
   buildApp({
-    account: process.env.CDK_DEFAULT_ACCOUNT,
+    account,
     siteContentPath: resolve(import.meta.dirname, "..", "..", "site", "dist"),
     alertEmail,
   }).synth();

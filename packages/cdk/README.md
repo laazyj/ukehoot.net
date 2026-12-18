@@ -133,11 +133,13 @@ Pushes to `main` deploy automatically — see
 [Continuous deployment](#continuous-deployment) below. The manual flow here is
 the fallback for emergencies or first-time bootstrap.
 
-The CDK app uses the standard `CDK_DEFAULT_ACCOUNT` / `CDK_DEFAULT_REGION`
-environment variables, plus `ALERT_EMAIL` (the address subscribed to the
-alarm topic — synth fails if it is unset). Authenticate with the target AWS
-account first (e.g. `aws sso login --profile ukehoot.net`, then
-`export AWS_PROFILE=ukehoot.net` for the rest of the shell), then:
+The app deploys only to the account committed in `cdk.json` as
+`ukehoot:account`. Synth fails if the credentials are for any other account,
+so a deploy under the wrong `AWS_PROFILE` can't build a second estate. It
+also needs `ALERT_EMAIL` (the address subscribed to the alarm topic), and
+fails without it. Authenticate with the target AWS account first (e.g.
+`aws sso login --profile ukehoot.net`, then `export AWS_PROFILE=ukehoot.net`
+for the rest of the shell), then:
 
 ```sh
 export ALERT_EMAIL=alert@jasonduffett.org

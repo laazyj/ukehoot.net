@@ -6,6 +6,7 @@ import { resolve } from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
 
 import { buildApp } from "../src/app.js";
+import { loadCdkContext } from "../src/config.js";
 
 const STACK_NAMES = [
   "UkehootNetDnsStack",
@@ -25,11 +26,7 @@ const stackOf = (app: App, name: string) => {
 type StackName = (typeof STACK_NAMES)[number];
 
 // The CLI reads cdk.json's context; the tests must synthesize with the same.
-const CDK_CONTEXT = (
-  JSON.parse(readFileSync(resolve(import.meta.dirname, "..", "cdk.json"), "utf8")) as {
-    context: Record<string, unknown>;
-  }
-).context;
+const CDK_CONTEXT = loadCdkContext();
 
 interface Resource {
   Type: string;

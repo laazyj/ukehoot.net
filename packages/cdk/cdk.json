@@ -6,6 +6,7 @@
   },
   "context": {
     "@aws-cdk/core:newStyleStackSynthesis": true,
-    "@aws-cdk/core:defaultCrossStackReferences": "strong"
+    "@aws-cdk/core:defaultCrossStackReferences": "strong",
+    "ukehoot:account": "878962828278"
   }
 }
