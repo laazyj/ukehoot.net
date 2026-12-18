@@ -20,12 +20,6 @@
         ],
       },
     },
-    "SiteAlertsTopicArn": {
-      "Description": "Subscribe here to receive site-stack alarm notifications.",
-      "Value": {
-        "Ref": "ukehootnetsiteAlerts5F1696A2",
-      },
-    },
     "SiteBucketName": {
       "Description": "S3 bucket backing the distribution.",
       "Value": {
@@ -1298,51 +1292,6 @@ function handler(event) {
         },
       },
       "Type": "AWS::Route53::HealthCheck",
-    },
-    "ukehootnetsiteAlerts5F1696A2": {
-      "Properties": {
-        "DisplayName": "ukehoot.net site alerts",
-      },
-      "Type": "AWS::SNS::Topic",
-    },
-    "ukehootnetsiteAlertsEmailSubscription292D20A9": {
-      "Properties": {
-        "Endpoint": "alerts@example.invalid",
-        "Protocol": "email",
-        "TopicArn": {
-          "Ref": "ukehootnetsiteAlerts5F1696A2",
-        },
-      },
-      "Type": "AWS::SNS::Subscription",
-    },
-    "ukehootnetsiteAlertsPolicy93A20C01": {
-      "Properties": {
-        "PolicyDocument": {
-          "Statement": [
-            {
-              "Action": "sns:Publish",
-              "Condition": {
-                "Bool": {
-                  "aws:SecureTransport": "false",
-                },
-              },
-              "Effect": "Deny",
-              "Principal": "*",
-              "Resource": {
-                "Ref": "ukehootnetsiteAlerts5F1696A2",
-              },
-              "Sid": "AllowPublishThroughSSLOnly",
-            },
-          ],
-          "Version": "2012-10-17",
-        },
-        "Topics": [
-          {
-            "Ref": "ukehootnetsiteAlerts5F1696A2",
-          },
-        ],
-      },
-      "Type": "AWS::SNS::TopicPolicy",
     },
   },
   "Rules": {

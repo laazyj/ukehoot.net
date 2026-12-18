@@ -54,10 +54,11 @@ stacks plus a standalone CI stack:
   certificates attached to CloudFront.
 - **`UkehootNetSiteStack`** (`eu-west-2`) — S3 bucket, CloudFront distribution,
   CloudFront Function (`www`→apex + Tumblr-URL 301s via a KeyValueStore),
-  bucket deployment of the Eleventy output, apex/`www` alias records, Route 53
-  health check, and an SNS topic for site-region alarms.
-- **`UkehootNetUsEast1AlertsStack`** (`us-east-1`) — SNS topic shared by every
-  us-east-1 alarm (cert, CloudFront, health check) plus the monthly Budget. No
+  bucket deployment of the Eleventy output, apex/`www` alias records, and
+  the Route 53 health check.
+- **`UkehootNetUsEast1AlertsStack`** (`us-east-1`) — the SNS topic every alarm
+  notifies (cert, CloudFront, health check; all us-east-1 metrics), routed
+  app-wide by one `alarmActionsPolicy` in `buildApp()`, plus the monthly Budget. No
   downstream deps so any us-east-1 stack can target it without creating a cycle.
 - **`UkehootNetCdnAlarmsStack`** (`us-east-1`) — CloudFront and Route 53
   health-check CloudWatch alarms. Both metric streams emit only in `us-east-1`,
@@ -133,8 +134,8 @@ Pushes to `main` deploy automatically — see
 the fallback for emergencies or first-time bootstrap.
 
 The CDK app uses the standard `CDK_DEFAULT_ACCOUNT` / `CDK_DEFAULT_REGION`
-environment variables, plus `ALERT_EMAIL` (the address subscribed to both
-alarm topics — synth fails if it is unset). Authenticate with the target AWS
+environment variables, plus `ALERT_EMAIL` (the address subscribed to the
+alarm topic — synth fails if it is unset). Authenticate with the target AWS
 account first (e.g. `aws sso login --profile ukehoot.net`, then
 `export AWS_PROFILE=ukehoot.net` for the rest of the shell), then:
 
@@ -147,9 +148,9 @@ npm run cdk:diff     # preview changes
 npm run cdk:deploy   # apply (application stacks; not the CI OIDC stack)
 ```
 
-After the first deploy, AWS sends one confirmation email per topic
-(us-east-1 and eu-west-2). Click both confirm links — alerts only flow once
-the subscriptions are in the `Confirmed` state.
+After the first deploy, AWS sends a confirmation email for the alarm topic.
+Click its confirm link, as alerts only flow once the subscription is
+`Confirmed`.
 
 ### Reviewing infra changes
 
@@ -246,7 +247,7 @@ GitHub:
 - **Repository secrets** (Settings → Secrets and variables → Actions → Secrets):
   - `AWS_DEPLOY_ROLE_ARN` — the `GitHubActionsDeployRoleArn` stack output.
   - `AWS_DIFF_ROLE_ARN` — the `GitHubActionsDiffRoleArn` stack output.
-  - `ALERT_EMAIL` — same address used for the alarm topics.
+  - `ALERT_EMAIL` — same address used for the alarm topic.
   - `INDEXNOW_KEY` — the IndexNow key (matches `packages/site/static/<key>.txt`).
 - **Repository variables** (same page → Variables tab):
   - `GA_MEASUREMENT_ID` — `G-XXXXXXXXXX` (public; not a secret).

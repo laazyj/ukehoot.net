@@ -11,7 +11,6 @@ import {
   ViewerProtocolPolicy,
 } from "aws-cdk-lib/aws-cloudfront";
 import { S3BucketOrigin } from "aws-cdk-lib/aws-cloudfront-origins";
-import { SnsAction } from "aws-cdk-lib/aws-cloudwatch-actions";
 import { HealthCheckType } from "aws-cdk-lib/aws-route53";
 import { CacheControl, Source } from "aws-cdk-lib/aws-s3-deployment";
 import { EmailSubscription } from "aws-cdk-lib/aws-sns-subscriptions";
@@ -19,7 +18,6 @@ import { EmailSubscription } from "aws-cdk-lib/aws-sns-subscriptions";
 import { compose, dependsOn, ref } from "@composurecdk/core";
 import { createCertificateBuilder, type CertificateBuilderResult } from "@composurecdk/acm";
 import { createBudgetBuilder } from "@composurecdk/budgets";
-import { alarmActionsPolicy } from "@composurecdk/cloudwatch";
 import {
   cloudfrontAliasTarget,
   createHealthCheckAlarmBuilder,
@@ -83,20 +81,12 @@ export interface SystemStacks {
   readonly cdnAlarmsStack: Stack;
 }
 
-const topicArnOutput = (refName: "usEast1Alerts" | "siteAlerts", role: string) => ({
-  value: ref<TopicBuilderResult>(refName)
-    .get("topic")
-    .map((t) => t.topicArn),
-  description: `Subscribe here to receive ${role}.`,
-  scope: refName,
-});
-
 export interface SystemOptions {
   /** Apex domain — e.g. `ukehoot.net`. `www.{domain}` is computed from it. */
   readonly domain: string;
   /** Directory whose contents are uploaded to the site bucket. */
   readonly siteContentPath: string;
-  /** Email address subscribed to both alarm topics. */
+  /** Email address subscribed to the alarm topic. */
   readonly alertEmail: string;
 }
 
@@ -116,8 +106,8 @@ export interface SystemOptions {
  *  3. **`.withStacks()` + `.afterBuild()`** — `withStacks()` routes each
  *     builder to a specific Stack (used here to keep the cross-region graph
  *     acyclic). `afterBuild()` runs after every builder has produced its
- *     result and is the place to register stack outputs, override CFN logical
- *     IDs, and do cross-cutting wiring like alarm-action policies.
+ *     result and is the place to register stack outputs and override CFN
+ *     logical IDs. Alarm actions are routed app-wide in `buildApp()`.
  *
  * Cross-region note: alarms can only target same-region SNS topics, and
  * CloudFront/Route53 metrics only emit in `us-east-1`. The `usEast1Alerts`
@@ -128,14 +118,6 @@ export function createSystem(stacks: SystemStacks, options: SystemOptions) {
   const { dnsStack, usEast1AlertsStack, certStack, siteStack, cdnAlarmsStack } = stacks;
   const { domain, siteContentPath, alertEmail } = options;
   const www = `www.${domain}`;
-  // The topics' own delivery-failure alarms are off: alarmActionsPolicy would
-  // route them back to the failing topic, and with a single email subscriber
-  // there is nowhere else for them to go.
-  const alertTopic = (displayName: string) =>
-    createTopicBuilder()
-      .displayName(displayName)
-      .addSubscription("email", new EmailSubscription(alertEmail))
-      .recommendedAlarms(false);
   const redirects = loadRedirects();
 
   const redirectKvs = new KeyValueStore(siteStack, "RedirectKvs", {
@@ -172,14 +154,18 @@ export function createSystem(stacks: SystemStacks, options: SystemOptions) {
         .subjectAlternativeNames([www])
         .validationZone(hostedZone),
 
-      // CloudWatch alarms can only target same-region SNS topics, so one topic per region.
-      usEast1Alerts: alertTopic(`${domain} us-east-1 alerts`),
-      siteAlerts: alertTopic(`${domain} site alerts`),
+      // Every alarm's target (see buildApp()). Its own delivery-failure alarms
+      // are off: they would be routed back to the failing topic, and with a
+      // single email subscriber there is nowhere else for them to go.
+      usEast1Alerts: createTopicBuilder()
+        .displayName(`${domain} us-east-1 alerts`)
+        .addSubscription("email", new EmailSubscription(alertEmail))
+        .recommendedAlarms(false),
 
       // Notifies usEast1Alerts at AWS-recommended thresholds (80% actual, 100%
       // forecasted). The builder adds the budgets.amazonaws.com:Publish grant
       // to the topic's own access policy (no separate TopicPolicy), distinct
-      // from the alarmActionsPolicy wired in the afterBuild block below.
+      // from the alarm actions routed in buildApp().
       // Budgets are account-wide. 10 USD covers the site's steady-state
       // CloudFront + Route 53 + S3 plus the ukehoot-mailer workload that shares
       // this account (SES receiving, its intake Lambda, DynamoDB, and Bedrock
@@ -320,7 +306,6 @@ export function createSystem(stacks: SystemStacks, options: SystemOptions) {
       aliasRecords: ["zone", "cdn"],
       cert: ["zone"],
       usEast1Alerts: [],
-      siteAlerts: [],
       budget: ["usEast1Alerts"],
       bucket: [],
       cdn: ["bucket", "cert"],
@@ -337,7 +322,6 @@ export function createSystem(stacks: SystemStacks, options: SystemOptions) {
       aliasRecords: siteStack,
       cert: certStack,
       usEast1Alerts: usEast1AlertsStack,
-      siteAlerts: siteStack,
       budget: usEast1AlertsStack,
       bucket: siteStack,
       cdn: siteStack,
@@ -364,23 +348,16 @@ export function createSystem(stacks: SystemStacks, options: SystemOptions) {
           description: "S3 bucket backing the distribution.",
           scope: "bucket",
         },
-        UsEast1AlertsTopicArn: topicArnOutput(
-          "usEast1Alerts",
-          "alarm notifications from every us-east-1 stack",
-        ),
-        SiteAlertsTopicArn: topicArnOutput("siteAlerts", "site-stack alarm notifications"),
+        UsEast1AlertsTopicArn: {
+          value: ref<TopicBuilderResult>("usEast1Alerts")
+            .get("topic")
+            .map((t) => t.topicArn),
+          description: "Subscribe here to receive alarm notifications from every us-east-1 stack.",
+          scope: "usEast1Alerts",
+        },
       }),
     )
     .afterBuild((_scope, _id, { zone }) => {
       (zone.hostedZone.node.defaultChild as CfnResource).overrideLogicalId(HOSTED_ZONE_LOGICAL_ID);
-    })
-    .afterBuild((_scope, _id, results) => {
-      const usEast1Action = new SnsAction(results.usEast1Alerts.topic);
-      alarmActionsPolicy(usEast1AlertsStack, { defaults: { alarmActions: [usEast1Action] } });
-      alarmActionsPolicy(certStack, { defaults: { alarmActions: [usEast1Action] } });
-      alarmActionsPolicy(cdnAlarmsStack, { defaults: { alarmActions: [usEast1Action] } });
-      alarmActionsPolicy(siteStack, {
-        defaults: { alarmActions: [new SnsAction(results.siteAlerts.topic)] },
-      });
     });
 }
