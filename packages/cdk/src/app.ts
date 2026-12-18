@@ -42,15 +42,9 @@ export function buildApp({ account, siteContentPath, alertEmail }: BuildAppOptio
   // CloudFormation cannot store non-ASCII template text and rewrites it on
   // deploy, leaving `cdk diff` permanently dirty. `throw` rather than
   // `sanitize`: fixing the source beats papering over it, and the estate is
-  // small. `fields` adds the CloudFront resources the package's seed registry
-  // omits. See "Template text is ASCII only" in the README for the coverage
-  // gaps this cannot reach.
-  templateTextPolicy(app, {
-    fields: {
-      "AWS::CloudFront::Function": ["functionCode"],
-      "AWS::CloudFront::KeyValueStore": ["comment"],
-    },
-  });
+  // small. See "Template text is ASCII only" in the README for what the
+  // policy's registry covers and the test that backs it up.
+  templateTextPolicy(app);
 
   // An SNS topic holds one access policy and each TopicPolicy replaces it
   // outright, so two policy resources on one topic silently race. Fail synth on

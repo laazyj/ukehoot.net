@@ -49,6 +49,13 @@ flagged behaviour is deliberate.
 
 Use npx nx to run build/test scripts — this is an nx monorepo.
 
+## ComposureCDK
+
+Before writing infrastructure code, read docs/agent-rules.md in the
+installed @composurecdk/core package, and follow it. To review a change,
+follow docs/review-rubric.md beside it; to audit or refactor the app,
+docs/audit.md.
+
 ## Installing dependencies (Node 24 / npm 11)
 
 The Node version lives in `.nvmrc` (CI reads it too), and `package.json`

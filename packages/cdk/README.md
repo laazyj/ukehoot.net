@@ -172,18 +172,14 @@ description, a CloudFront function comment (and so on) and `npm test` fails,
 naming the construct and the field. Rewrite the text in ASCII rather than
 suppressing it.
 
-The policy has two blind spots. It reads top-level L1 properties, so nested
-paths such as `FunctionConfig.Comment` and `DistributionConfig.Comment` are
-outside it. And it only checks resource types it knows about: the package ships
-a seed registry, which `app.ts` extends via `fields` for the CloudFront
-resources this app uses.
+The policy checks only the fields in its built-in registry. A resource type or
+field outside it goes unchecked.
 
-Most free-text in this app sits in those blind spots, so
-[`test/app.test.ts`](./test/app.test.ts) also asserts that every synthesised
-template is ASCII-only. That needs no registry and covers nested paths and
-unregistered types alike, which makes it the real backstop. The policy earns
-its place by failing `cdk synth` with the construct path and field named,
-rather than pointing at a template full of JSON.
+So [`test/app.test.ts`](./test/app.test.ts) also asserts that every synthesised
+template is ASCII-only. That needs no registry and covers every field, which
+makes it the backstop. The policy earns its place by failing `cdk synth` with
+the construct path and field named, rather than pointing at a template full of
+JSON.
 
 ### First-time setup
 

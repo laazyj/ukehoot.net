@@ -130,11 +130,8 @@ describe("app synthesis", () => {
     });
   });
 
-  // The templateTextPolicy in buildApp() fails synth on the fields it can
-  // reach, but it only knows registered resource types and cannot see nested
-  // paths like `FunctionConfig.Comment`. Asserting over the whole template
-  // needs no registry and covers every field, so it is the backstop that keeps
-  // a deploy from silently rewriting text CloudFormation cannot store.
+  // Backstop for the templateTextPolicy in buildApp(), which checks only the
+  // fields in its registry. See "Template text is ASCII only" in the README.
   it.each(STACK_NAMES)("%s is ASCII-only", (name) => {
     const rendered = JSON.stringify(templates[name]);
     const offenders = [...new Set(rendered)].filter((char) => (char.codePointAt(0) ?? 0) > 0x7f);
