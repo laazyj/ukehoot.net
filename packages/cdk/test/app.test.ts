@@ -6,6 +6,7 @@ import { resolve } from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
 
 import { buildApp } from "../src/app.js";
+import { loadCdkContext } from "../src/config.js";
 
 const STACK_NAMES = [
   "UkehootNetDnsStack",
@@ -25,11 +26,7 @@ const stackOf = (app: App, name: string) => {
 type StackName = (typeof STACK_NAMES)[number];
 
 // The CLI reads cdk.json's context; the tests must synthesize with the same.
-const CDK_CONTEXT = (
-  JSON.parse(readFileSync(resolve(import.meta.dirname, "..", "cdk.json"), "utf8")) as {
-    context: Record<string, unknown>;
-  }
-).context;
+const CDK_CONTEXT = loadCdkContext();
 
 interface Resource {
   Type: string;
@@ -99,6 +96,18 @@ describe("app synthesis", () => {
       .filter(({ level }) => (level as string) !== "info")
       .map(({ level, id, entry }) => `${level} ${id}: ${JSON.stringify(entry.data)}`);
     expect(problems).toEqual([]);
+  });
+
+  // Replacing or deleting the zone releases its NS set, and the site and mail
+  // go dark until the registrar is re-delegated.
+  it("keeps the hosted zone under its pinned logical ID, and retains it", () => {
+    const [logicalId, zone] = onlyOne("UkehootNetDnsStack", "AWS::Route53::HostedZone");
+    expect(logicalId).toEqual("HostedZone");
+    const { DeletionPolicy, UpdateReplacePolicy } = zone;
+    expect({ DeletionPolicy, UpdateReplacePolicy }).toEqual({
+      DeletionPolicy: "Retain",
+      UpdateReplacePolicy: "Retain",
+    });
   });
 
   describe("ACM certificate", () => {

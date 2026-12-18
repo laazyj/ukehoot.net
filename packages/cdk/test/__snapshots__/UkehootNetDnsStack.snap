@@ -131,10 +131,12 @@
       "UpdateReplacePolicy": "Delete",
     },
     "HostedZone": {
+      "DeletionPolicy": "Retain",
       "Properties": {
         "Name": "ukehoot.net.",
       },
       "Type": "AWS::Route53::HostedZone",
+      "UpdateReplacePolicy": "Retain",
     },
     "ukehootnetrecordsaexchangeD7AB586E": {
       "Properties": {
