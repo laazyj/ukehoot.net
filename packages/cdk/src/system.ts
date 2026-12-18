@@ -211,6 +211,12 @@ export function createSystem(stacks: SystemStacks, options: SystemOptions) {
           configure: (sub) => sub.lifecycleRules(LOG_BUCKET_LIFECYCLE_RULES),
         })
         .origin(bucket.map((b) => S3BucketOrigin.withOriginAccessControl(b)))
+        // The managed security headers plus a Cache-Control that tells browsers
+        // to revalidate anything S3 gives none (pages, images, the 404 page)
+        // instead of guessing how long to keep it. Unlike S3 metadata it reaches
+        // browsers only, so CloudFront's own edge TTL is unchanged, and unlike a
+        // viewer-response function it also runs on the 404 page. override: false
+        // keeps the fonts' immutable header from S3.
         .responseHeaders((h) =>
           h
             .comment("Security headers + Cache-Control where the origin sets none")

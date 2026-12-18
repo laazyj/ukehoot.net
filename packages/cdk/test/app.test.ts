@@ -281,7 +281,7 @@ describe("app synthesis", () => {
         ],
       });
       expect(SecurityHeadersConfig).toEqual({
-        ContentTypeOptions: { Override: false },
+        ContentTypeOptions: { Override: true },
         FrameOptions: { FrameOption: "SAMEORIGIN", Override: false },
         ReferrerPolicy: { ReferrerPolicy: "strict-origin-when-cross-origin", Override: false },
         StrictTransportSecurity: { AccessControlMaxAgeSec: 31536000, Override: false },
