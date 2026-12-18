@@ -588,6 +588,13 @@
         "LifecycleConfiguration": {
           "Rules": [
             {
+              "AbortIncompleteMultipartUpload": {
+                "DaysAfterInitiation": 7,
+              },
+              "Id": "AbortIncompleteMultipartUploadAfter7Days",
+              "Status": "Enabled",
+            },
+            {
               "NoncurrentVersionExpiration": {
                 "NoncurrentDays": 30,
               },
@@ -639,6 +646,13 @@
         "LifecycleConfiguration": {
           "Rules": [
             {
+              "AbortIncompleteMultipartUpload": {
+                "DaysAfterInitiation": 7,
+              },
+              "Id": "AbortIncompleteMultipartUploadAfter7Days",
+              "Status": "Enabled",
+            },
+            {
               "ExpirationInDays": 90,
               "Status": "Enabled",
             },
@@ -662,6 +676,7 @@
       "UpdateReplacePolicy": "Retain",
     },
     "ukehootnetbucketAccessLogsPolicy10832556": {
+      "DeletionPolicy": "Retain",
       "Properties": {
         "Bucket": {
           "Ref": "ukehootnetbucketAccessLogs0025A5F2",
@@ -741,8 +756,10 @@
         },
       },
       "Type": "AWS::S3::BucketPolicy",
+      "UpdateReplacePolicy": "Retain",
     },
     "ukehootnetbucketPolicyD1403ECC": {
+      "DeletionPolicy": "Retain",
       "Properties": {
         "Bucket": {
           "Ref": "ukehootnetbucket97BA971F",
@@ -832,6 +849,7 @@
         },
       },
       "Type": "AWS::S3::BucketPolicy",
+      "UpdateReplacePolicy": "Retain",
     },
     "ukehootnetcdn7E922C00": {
       "DependsOn": [
@@ -951,6 +969,13 @@
         "LifecycleConfiguration": {
           "Rules": [
             {
+              "AbortIncompleteMultipartUpload": {
+                "DaysAfterInitiation": 7,
+              },
+              "Id": "AbortIncompleteMultipartUploadAfter7Days",
+              "Status": "Enabled",
+            },
+            {
               "ExpirationInDays": 90,
               "Status": "Enabled",
             },
@@ -974,6 +999,7 @@
       "UpdateReplacePolicy": "Retain",
     },
     "ukehootnetcdnAccessLogsPolicyCE7E6738": {
+      "DeletionPolicy": "Retain",
       "Properties": {
         "Bucket": {
           "Ref": "ukehootnetcdnAccessLogsA884BCDF",
@@ -1019,6 +1045,7 @@
         },
       },
       "Type": "AWS::S3::BucketPolicy",
+      "UpdateReplacePolicy": "Retain",
     },
     "ukehootnetcdnDefaultBehaviorViewerRequestFn04D62D92": {
       "Properties": {
