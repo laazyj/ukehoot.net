@@ -1,4 +1,4 @@
-import { App, Stack } from "aws-cdk-lib";
+import { App, RemovalPolicies, Stack } from "aws-cdk-lib";
 import { SnsAction } from "aws-cdk-lib/aws-cloudwatch-actions";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -8,6 +8,7 @@ import { alarmActionsPolicy } from "@composurecdk/cloudwatch";
 import { ref } from "@composurecdk/core";
 import { type TopicBuilderResult, topicPolicyConflictPolicy } from "@composurecdk/sns";
 
+import { loadRedirects } from "./redirects.js";
 import { addCiOidc } from "./stacks/ci-oidc-stack.js";
 import { createSystem } from "./system.js";
 
@@ -25,6 +26,11 @@ const CONFIG = {
   primaryRegion: "eu-west-2",
   edgeRegion: "us-east-1",
 } as const;
+
+// The system's build id prefixes every construct path, so changing it moves
+// (and replaces) every component. It is a constant, not CONFIG.domain: a
+// fork that changes the domain must not also rename every resource.
+const SYSTEM_ID = "ukehoot.net";
 
 export interface BuildAppOptions {
   /** AWS account ID. `undefined` produces an env-agnostic synth (cdk's default). */
@@ -76,6 +82,9 @@ export function buildApp({ account, siteContentPath, alertEmail, context }: Buil
     ...stackProps(CONFIG.primaryRegion),
     description: `DNS for ${CONFIG.domain} (Route 53 hosted zone + records).`,
   });
+  // Deleting the zone would release its NS set, and the site and mail would
+  // go dark until the registrar is re-delegated. Records are cheap to recreate.
+  RemovalPolicies.of(dnsStack).retain({ applyToResourceTypes: ["AWS::Route53::HostedZone"] });
 
   // Dedicated topic stack so it has no downstream deps and every us-east-1
   // stack (cert, cdnAlarms, future) can target the same topic without cycles.
@@ -113,8 +122,8 @@ export function buildApp({ account, siteContentPath, alertEmail, context }: Buil
 
   createSystem(
     { dnsStack, usEast1AlertsStack, certStack, siteStack, cdnAlarmsStack },
-    { domain: CONFIG.domain, siteContentPath, alertEmail },
-  ).build(app, CONFIG.domain);
+    { domain: CONFIG.domain, siteContentPath, alertEmail, redirects: loadRedirects() },
+  ).build(app, SYSTEM_ID);
 
   return app;
 }

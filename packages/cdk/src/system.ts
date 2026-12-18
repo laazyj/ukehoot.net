@@ -1,21 +1,13 @@
 import { join } from "node:path";
 
-import { type CfnResource, Duration, Fn, type Stack } from "aws-cdk-lib";
-import {
-  FunctionCode,
-  FunctionEventType,
-  FunctionRuntime,
-  ImportSource,
-  KeyValueStore,
-  PriceClass,
-  ViewerProtocolPolicy,
-} from "aws-cdk-lib/aws-cloudfront";
+import { Duration, Fn, type Stack } from "aws-cdk-lib";
+import { FunctionCode, FunctionEventType, ImportSource } from "aws-cdk-lib/aws-cloudfront";
 import { S3BucketOrigin } from "aws-cdk-lib/aws-cloudfront-origins";
 import { HealthCheckType } from "aws-cdk-lib/aws-route53";
 import { CacheControl, Source } from "aws-cdk-lib/aws-s3-deployment";
 import { EmailSubscription } from "aws-cdk-lib/aws-sns-subscriptions";
 
-import { compose, dependsOn, ref } from "@composurecdk/core";
+import { at, compose, dependsOn, ref } from "@composurecdk/core";
 import { createCertificateBuilder, type CertificateBuilderResult } from "@composurecdk/acm";
 import { createBudgetBuilder } from "@composurecdk/budgets";
 import {
@@ -36,14 +28,15 @@ import {
 import {
   createCloudFrontAlarmBuilder,
   createDistributionBuilder,
+  createKeyValueStoreBuilder,
   type DistributionBuilderResult,
+  type KeyValueStoreBuilderResult,
 } from "@composurecdk/cloudfront";
 import { createTopicBuilder, type TopicBuilderResult } from "@composurecdk/sns";
-import { outputs } from "@composurecdk/cloudformation";
+import { outputs, overrideLogicalIds } from "@composurecdk/cloudformation";
 
 import { buildCacheControlFunctionCode } from "./cache-control-function.js";
 import { buildKvsImportData, buildRedirectFunctionCode } from "./redirect-function.js";
-import { loadRedirects } from "./redirects.js";
 import { ZONE_RECORDS } from "./zone-records.js";
 
 // Pinning the hosted zone's CFN logical ID decouples it from the construct
@@ -88,6 +81,8 @@ export interface SystemOptions {
   readonly siteContentPath: string;
   /** Email address subscribed to the alarm topic. */
   readonly alertEmail: string;
+  /** Old Tumblr URL to new path, served from the redirect KeyValueStore. */
+  readonly redirects: Readonly<Record<string, string>>;
 }
 
 /**
@@ -106,8 +101,8 @@ export interface SystemOptions {
  *  3. **`.withStacks()` + `.afterBuild()`** — `withStacks()` routes each
  *     builder to a specific Stack (used here to keep the cross-region graph
  *     acyclic). `afterBuild()` runs after every builder has produced its
- *     result and is the place to register stack outputs and override CFN
- *     logical IDs. Alarm actions are routed app-wide in `buildApp()`.
+ *     result and is the place to register stack outputs. Alarm actions and
+ *     the hosted zone's retention are set app- and stack-wide in `buildApp()`.
  *
  * Cross-region note: alarms can only target same-region SNS topics, and
  * CloudFront/Route53 metrics only emit in `us-east-1`. The `usEast1Alerts`
@@ -116,15 +111,8 @@ export interface SystemOptions {
  */
 export function createSystem(stacks: SystemStacks, options: SystemOptions) {
   const { dnsStack, usEast1AlertsStack, certStack, siteStack, cdnAlarmsStack } = stacks;
-  const { domain, siteContentPath, alertEmail } = options;
+  const { domain, siteContentPath, alertEmail, redirects } = options;
   const www = `www.${domain}`;
-  const redirects = loadRedirects();
-
-  const redirectKvs = new KeyValueStore(siteStack, "RedirectKvs", {
-    keyValueStoreName: `${siteStack.stackName}-redirects`,
-    comment: "Old Tumblr-URL to new path map for the redirect viewer-request function",
-    source: ImportSource.fromInline(buildKvsImportData(redirects)),
-  });
 
   const hostedZone = ref<HostedZoneBuilderResult>("zone").get("hostedZone");
   const bucket = ref<BucketBuilderResult>("bucket").get("bucket");
@@ -143,7 +131,9 @@ export function createSystem(stacks: SystemStacks, options: SystemOptions) {
     {
       // DNS. Query logging stays off (the builder default): its log group must
       // live in us-east-1 and this zone deploys in eu-west-2.
-      zone: createHostedZoneBuilder().zoneName(domain),
+      zone: overrideLogicalIds(createHostedZoneBuilder().zoneName(domain), (r) => ({
+        [HOSTED_ZONE_LOGICAL_ID]: r.hostedZone,
+      })),
       records: zoneRecords(ZONE_RECORDS).zone(hostedZone),
       // Routed to siteStack in withStacks() so the stack graph stays acyclic.
       aliasRecords: zoneRecords(aliasSpecs).zone(hostedZone),
@@ -173,8 +163,9 @@ export function createSystem(stacks: SystemStacks, options: SystemOptions) {
       budget: createBudgetBuilder()
         .budgetName(`${domain}-monthly`)
         .limit({ amount: 10, unit: "USD" })
-        .withRecommendedThresholds({ sns: ref<TopicBuilderResult>("usEast1Alerts").get("topic") })
-        .recommendedAlarms(false),
+        .withRecommendedThresholds({
+          sns: ref<TopicBuilderResult>("usEast1Alerts").get("topic"),
+        }),
 
       // Site. The bucket defaults that rollback and security rely on (versioning,
       // RETAIN, block public access, SSL only, access logging, multipart abort)
@@ -186,12 +177,19 @@ export function createSystem(stacks: SystemStacks, options: SystemOptions) {
           configure: (sub) => sub.lifecycleRules(LOG_BUCKET_LIFECYCLE_RULES),
         })
         .lifecycleRules([{ noncurrentVersionExpiration: Duration.days(30) }]),
+      // at() keeps the construct id it had before it became a component, so the
+      // store (and its fixed name) is not replaced.
+      redirectKvs: at(
+        "RedirectKvs",
+        createKeyValueStoreBuilder()
+          .keyValueStoreName(`${siteStack.stackName}-redirects`)
+          .comment("Old Tumblr-URL to new path map for the redirect viewer-request function")
+          .source(ImportSource.fromInline(buildKvsImportData(redirects))),
+      ),
       cdn: createDistributionBuilder()
         .comment(domain)
         .domainNames([domain, www])
         .certificate(certificate)
-        .defaultRootObject("index.html")
-        .priceClass(PriceClass.PRICE_CLASS_100)
         .accessLogs({
           prefix: "logs/",
           configure: (sub) => sub.lifecycleRules(LOG_BUCKET_LIFECYCLE_RULES),
@@ -209,20 +207,17 @@ export function createSystem(stacks: SystemStacks, options: SystemOptions) {
             .customHeader("Cache-Control", "public, max-age=0, must-revalidate", false),
         )
         .defaultBehavior({
-          viewerProtocolPolicy: ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
           functions: [
             {
               eventType: FunctionEventType.VIEWER_REQUEST,
               functionName: `${siteStack.stackName}-redirect`,
-              runtime: FunctionRuntime.JS_2_0,
-              keyValueStore: redirectKvs,
+              keyValueStore: ref<KeyValueStoreBuilderResult>("redirectKvs").get("keyValueStore"),
               code: FunctionCode.fromInline(buildRedirectFunctionCode(domain)),
               comment: "www to apex 301 + KVS-backed old-URL redirect map",
             },
             {
               eventType: FunctionEventType.VIEWER_RESPONSE,
               functionName: `${siteStack.stackName}-cache-control`,
-              runtime: FunctionRuntime.JS_2_0,
               code: FunctionCode.fromInline(buildCacheControlFunctionCode()),
               comment: "One-day browser Cache-Control on images and other media",
             },
@@ -302,13 +297,14 @@ export function createSystem(stacks: SystemStacks, options: SystemOptions) {
     },
     {
       zone: [],
+      redirectKvs: [],
       records: ["zone"],
       aliasRecords: ["zone", "cdn"],
       cert: ["zone"],
       usEast1Alerts: [],
       budget: ["usEast1Alerts"],
       bucket: [],
-      cdn: ["bucket", "cert"],
+      cdn: ["bucket", "cert", "redirectKvs"],
       cdnAlarms: ["cdn"],
       healthCheck: [],
       healthCheckAlarms: ["healthCheck"],
@@ -318,6 +314,7 @@ export function createSystem(stacks: SystemStacks, options: SystemOptions) {
   )
     .withStacks({
       zone: dnsStack,
+      redirectKvs: siteStack,
       records: dnsStack,
       aliasRecords: siteStack,
       cert: certStack,
@@ -356,8 +353,5 @@ export function createSystem(stacks: SystemStacks, options: SystemOptions) {
           scope: "usEast1Alerts",
         },
       }),
-    )
-    .afterBuild((_scope, _id, { zone }) => {
-      (zone.hostedZone.node.defaultChild as CfnResource).overrideLogicalId(HOSTED_ZONE_LOGICAL_ID);
-    });
+    );
 }

@@ -101,6 +101,18 @@ describe("app synthesis", () => {
     expect(problems).toEqual([]);
   });
 
+  // Replacing or deleting the zone releases its NS set, and the site and mail
+  // go dark until the registrar is re-delegated.
+  it("keeps the hosted zone under its pinned logical ID, and retains it", () => {
+    const [logicalId, zone] = onlyOne("UkehootNetDnsStack", "AWS::Route53::HostedZone");
+    expect(logicalId).toEqual("HostedZone");
+    const { DeletionPolicy, UpdateReplacePolicy } = zone;
+    expect({ DeletionPolicy, UpdateReplacePolicy }).toEqual({
+      DeletionPolicy: "Retain",
+      UpdateReplacePolicy: "Retain",
+    });
+  });
+
   describe("ACM certificate", () => {
     it("covers apex and www, validated by DNS", () => {
       const [, cert] = onlyOne("UkehootNetCertStack", "AWS::CertificateManager::Certificate");
