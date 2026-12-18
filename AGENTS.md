@@ -52,11 +52,9 @@ Use npx nx to run build/test scripts — this is an nx monorepo.
 ## ComposureCDK
 
 Before writing infrastructure code, read docs/agent-rules.md in the
-installed @composurecdk/core package, and follow it. If the installed
-version doesn't ship it, read the online copy instead:
-https://github.com/laazyj/composureCDK/blob/main/packages/core/docs/agent-rules.md
-To review it, follow docs/review-rubric.md beside it; to audit or refactor
-the app, docs/audit.md.
+installed @composurecdk/core package, and follow it. To review a change,
+follow docs/review-rubric.md beside it; to audit or refactor the app,
+docs/audit.md.
 
 ## Installing dependencies (Node 24 / npm 11)
 
