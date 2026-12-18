@@ -1,9 +1,12 @@
 import { App, Stack } from "aws-cdk-lib";
+import { SnsAction } from "aws-cdk-lib/aws-cloudwatch-actions";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { templateTextPolicy } from "@composurecdk/cloudformation";
-import { topicPolicyConflictPolicy } from "@composurecdk/sns";
+import { alarmActionsPolicy } from "@composurecdk/cloudwatch";
+import { ref } from "@composurecdk/core";
+import { type TopicBuilderResult, topicPolicyConflictPolicy } from "@composurecdk/sns";
 
 import { addCiOidc } from "./stacks/ci-oidc-stack.js";
 import { createSystem } from "./system.js";
@@ -28,7 +31,7 @@ export interface BuildAppOptions {
   readonly account: string | undefined;
   /** Directory whose contents are uploaded to the site bucket. */
   readonly siteContentPath: string;
-  /** Email address subscribed to both alarm topics. */
+  /** Email address subscribed to the alarm topic. */
   readonly alertEmail: string;
   /** CDK context. The CLI supplies `cdk.json`'s itself; tests pass it here. */
   readonly context?: Record<string, unknown>;
@@ -52,6 +55,16 @@ export function buildApp({ account, siteContentPath, alertEmail, context }: Buil
   // outright, so two policy resources on one topic silently race. Fail synth on
   // that, rather than find out when an alert never arrives.
   topicPolicyConflictPolicy(app);
+
+  // Every alarm in every stack notifies the usEast1Alerts topic. All of them
+  // watch us-east-1 metrics (ACM, CloudFront, Route 53 health checks); an
+  // alarm added in another region fails synth, as an alarm can only notify a
+  // topic in its own region. Give that region a topic and route by region then.
+  alarmActionsPolicy(app, {
+    defaults: {
+      alarmActions: ref("usEast1Alerts", (r: TopicBuilderResult) => [new SnsAction(r.topic)]),
+    },
+  });
 
   // Both ends of a cross-region ref must opt in, so every stack sets the flag.
   const stackProps = (region: string) => ({
