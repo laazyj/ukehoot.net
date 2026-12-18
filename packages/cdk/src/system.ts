@@ -5,12 +5,9 @@ import {
   FunctionCode,
   FunctionEventType,
   FunctionRuntime,
-  HeadersFrameOption,
-  HeadersReferrerPolicy,
   ImportSource,
   KeyValueStore,
   PriceClass,
-  ResponseHeadersPolicy,
   ViewerProtocolPolicy,
 } from "aws-cdk-lib/aws-cloudfront";
 import { S3BucketOrigin } from "aws-cdk-lib/aws-cloudfront-origins";
@@ -147,31 +144,6 @@ export function createSystem(stacks: SystemStacks, options: SystemOptions) {
     source: ImportSource.fromInline(buildKvsImportData(redirects)),
   });
 
-  // Replaces the managed SecurityHeadersPolicy, repeating its headers, to tell
-  // browsers to revalidate anything S3 gives no Cache-Control (pages, images,
-  // the 404 page) instead of guessing how long to keep it. Unlike S3 metadata
-  // it reaches browsers only, so CloudFront's own edge TTL is unchanged, and
-  // unlike a viewer-response function it also runs on the 404 page.
-  // override: false keeps the fonts' immutable header from S3.
-  const responseHeadersPolicy = new ResponseHeadersPolicy(siteStack, "ResponseHeaders", {
-    comment: "Security headers + Cache-Control where the origin sets none",
-    securityHeadersBehavior: {
-      strictTransportSecurity: { accessControlMaxAge: Duration.days(365), override: false },
-      contentTypeOptions: { override: false },
-      frameOptions: { frameOption: HeadersFrameOption.SAMEORIGIN, override: false },
-      referrerPolicy: {
-        referrerPolicy: HeadersReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN,
-        override: false,
-      },
-      xssProtection: { protection: true, modeBlock: true, override: false },
-    },
-    customHeadersBehavior: {
-      customHeaders: [
-        { header: "Cache-Control", value: "public, max-age=0, must-revalidate", override: false },
-      ],
-    },
-  });
-
   const hostedZone = ref<HostedZoneBuilderResult>("zone").get("hostedZone");
   const bucket = ref<BucketBuilderResult>("bucket").get("bucket");
   const distribution = ref<DistributionBuilderResult>("cdn").get("distribution");
@@ -239,9 +211,19 @@ export function createSystem(stacks: SystemStacks, options: SystemOptions) {
           configure: (sub) => sub.lifecycleRules(LOG_BUCKET_LIFECYCLE_RULES),
         })
         .origin(bucket.map((b) => S3BucketOrigin.withOriginAccessControl(b)))
+        // The managed security headers plus a Cache-Control that tells browsers
+        // to revalidate anything S3 gives none (pages, images, the 404 page)
+        // instead of guessing how long to keep it. Unlike S3 metadata it reaches
+        // browsers only, so CloudFront's own edge TTL is unchanged, and unlike a
+        // viewer-response function it also runs on the 404 page. override: false
+        // keeps the fonts' immutable header from S3.
+        .responseHeaders((h) =>
+          h
+            .comment("Security headers + Cache-Control where the origin sets none")
+            .customHeader("Cache-Control", "public, max-age=0, must-revalidate", false),
+        )
         .defaultBehavior({
           viewerProtocolPolicy: ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
-          responseHeadersPolicy,
           functions: [
             {
               eventType: FunctionEventType.VIEWER_REQUEST,
