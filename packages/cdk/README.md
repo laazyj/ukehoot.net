@@ -133,13 +133,18 @@ Pushes to `main` deploy automatically — see
 [Continuous deployment](#continuous-deployment) below. The manual flow here is
 the fallback for emergencies or first-time bootstrap.
 
-The CDK app uses the standard `CDK_DEFAULT_ACCOUNT` / `CDK_DEFAULT_REGION`
-environment variables, plus `ALERT_EMAIL` (the address subscribed to the
-alarm topic — synth fails if it is unset). Authenticate with the target AWS
-account first (e.g. `aws sso login --profile ukehoot.net`, then
-`export AWS_PROFILE=ukehoot.net` for the rest of the shell), then:
+The app deploys only to the account named in `AWS_ACCOUNT_ID`. Synth fails if
+the credentials (`CDK_DEFAULT_ACCOUNT`, which the CLI sets) are for any other
+account, so a deploy under the wrong `AWS_PROFILE` can't build a second
+estate. The repo is public, so the account ID is kept out of it: CI reads it
+from the `AWS_ACCOUNT_ID` secret and masks it in the logs. Synth also needs
+`ALERT_EMAIL` (the address subscribed to the alarm topic), and fails without
+any of them, so it needs credentials even to render templates. Authenticate with the target AWS account first (e.g.
+`aws sso login --profile ukehoot.net`, then `export AWS_PROFILE=ukehoot.net`
+for the rest of the shell), then:
 
 ```sh
+export AWS_ACCOUNT_ID=<account>
 export ALERT_EMAIL=alert@jasonduffett.org
 export GA_MEASUREMENT_ID=G-XXXXXXXXXX
 npm run site:build   # build site content
@@ -236,7 +241,7 @@ creates an unprotected one the first time a workflow names it.
 Then deploy the OIDC stack locally:
 
 ```sh
-ALERT_EMAIL=alert@jasonduffett.org npm run cdk:deploy:stack -- UkehootNetCiOidcStack
+AWS_ACCOUNT_ID=<account> ALERT_EMAIL=alert@jasonduffett.org npm run cdk:deploy:stack -- UkehootNetCiOidcStack
 ```
 
 The stack outputs `GitHubActionsDeployRoleArn` and `GitHubActionsDiffRoleArn`.
@@ -248,6 +253,8 @@ GitHub:
   - `AWS_DEPLOY_ROLE_ARN` — the `GitHubActionsDeployRoleArn` stack output.
   - `AWS_DIFF_ROLE_ARN` — the `GitHubActionsDiffRoleArn` stack output.
   - `ALERT_EMAIL` — same address used for the alarm topic.
+  - `AWS_ACCOUNT_ID` — the 12-digit account the app deploys to. A secret so
+    it stays masked in the public Actions logs.
   - `INDEXNOW_KEY` — the IndexNow key (matches `packages/site/static/<key>.txt`).
 - **Repository variables** (same page → Variables tab):
   - `GA_MEASUREMENT_ID` — `G-XXXXXXXXXX` (public; not a secret).

@@ -37,6 +37,9 @@
             "env": "ALERT_EMAIL"
           },
           {
+            "env": "AWS_ACCOUNT_ID"
+          },
+          {
             "env": "CDK_DEFAULT_ACCOUNT"
           },
           {
