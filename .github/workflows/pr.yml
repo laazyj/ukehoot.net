@@ -78,9 +78,15 @@ jobs:
         with:
           role-to-assume: ${{ secrets.AWS_DIFF_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
+          # The repo and its logs are public: mask the account ID in this job's
+          # later output.
+          mask-aws-account-id: true
 
       - name: cdk synth
         env:
+          # The account the app may deploy to; synth fails if the credentials
+          # are for another. A secret, so it stays masked.
+          AWS_ACCOUNT_ID: ${{ secrets.AWS_ACCOUNT_ID }}
           CDK_DEFAULT_ACCOUNT: ${{ steps.aws.outputs.aws-account-id }}
           CDK_DEFAULT_REGION: ${{ env.AWS_REGION }}
           # Stamp the base SHA so the site diff only shows real content changes.

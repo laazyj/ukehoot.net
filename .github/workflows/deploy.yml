@@ -47,6 +47,9 @@ jobs:
         with:
           role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
+          # The repo and its logs are public: mask the account ID in this job's
+          # later output.
+          mask-aws-account-id: true
 
       # cdk:deploy depends on site:build via Nx, and GITHUB_SHA/GA_MEASUREMENT_ID
       # are declared cache inputs — so the site rebuilds when this commit changes
@@ -56,6 +59,9 @@ jobs:
       # from a workstation (see packages/cdk/README.md).
       - name: cdk deploy
         env:
+          # The account the app may deploy to; synth fails if the credentials
+          # are for another. A secret, so it stays masked.
+          AWS_ACCOUNT_ID: ${{ secrets.AWS_ACCOUNT_ID }}
           CDK_DEFAULT_ACCOUNT: ${{ steps.aws.outputs.aws-account-id }}
           CDK_DEFAULT_REGION: ${{ env.AWS_REGION }}
         run: npm run cdk:deploy -- --require-approval never
