@@ -212,11 +212,20 @@ automatically once delegation lands).
   test, plus `cdk diff` posted as a comment so infra changes are visible at
   review time. The diff builds the site with the base commit's SHA
   (`BUILD_SHA`), so a PR that doesn't touch the site shows no site change.
-- **`.github/workflows/deploy.yml`** — runs on push to `main`: full verify,
-  fresh `site:build` (with `GITHUB_SHA` baked into a `<meta name="build-sha">`
-  tag), `cdk deploy` of the application stacks, post-deploy smoke test,
-  redirect compatibility check, and IndexNow ping. A failure on any step fails the workflow; GitHub
-  emails the repo owner by default.
+- **`.github/workflows/deploy.yml`** — runs on push to `main`, as two jobs. A
+  failure on any step fails the workflow; GitHub emails the repo owner by default.
+  - `build` runs the full verify, which includes a fresh site build (with
+    `GITHUB_SHA` baked into a `<meta name="build-sha">` tag), and has no
+    credentials. It passes on only the built site.
+  - `deploy` waits for approval on the `production` environment, then runs
+    `cdk deploy` of the application stacks, the post-deploy smoke test, the
+    redirect compatibility check and the IndexNow ping. It can reach AWS, so it
+    installs and runs only this package (the comments in the file say why).
+
+Deploys run in order, so a run waiting for approval holds back later ones. GitHub
+keeps only the newest of those, so after several merges expect to approve the
+oldest and the newest. Approving a deploy trusts everything merged since the last
+one, not just its latest commit.
 
 Both workflows authenticate to AWS via OpenID Connect — there are no
 long-lived AWS keys in GitHub. The OIDC provider and the deploy role are
@@ -229,9 +238,11 @@ cannot silently change what runs in CI.
 
 After the standard `cdk bootstrap` in [First-time setup](#first-time-setup),
 create the **`production` environment** in GitHub (Settings → Environments)
-with deployment branches limited to `main`. Do this before deploying the OIDC
-stack: the deploy role trusts any job that names this environment, and GitHub
-creates an unprotected one the first time a workflow names it.
+with deployment branches limited to `main` and yourself as a required reviewer
+(leave "Prevent self-review" off, or you can't approve your own). Do this before
+deploying the OIDC stack: the deploy role trusts any job that names this
+environment, and GitHub creates an unprotected one the first time a workflow
+names it.
 
 Then deploy the OIDC stack locally:
 
@@ -244,11 +255,14 @@ CI never deploys this stack (it holds CI's own trust policy), so rerun this
 command by hand whenever `src/stacks/ci-oidc-stack.ts` changes. Configure
 GitHub:
 
-- **Repository secrets** (Settings → Secrets and variables → Actions → Secrets):
+- **`production` environment secrets** (Settings → Environments → production), so
+  only an approved deploy can read them:
   - `AWS_DEPLOY_ROLE_ARN` — the `GitHubActionsDeployRoleArn` stack output.
+  - `INDEXNOW_KEY` — the IndexNow key (matches `packages/site/static/<key>.txt`).
+- **Repository secrets** (Settings → Secrets and variables → Actions → Secrets),
+  which `pr.yml` needs too:
   - `AWS_DIFF_ROLE_ARN` — the `GitHubActionsDiffRoleArn` stack output.
   - `ALERT_EMAIL` — same address used for the alarm topic.
-  - `INDEXNOW_KEY` — the IndexNow key (matches `packages/site/static/<key>.txt`).
 - **Repository variables** (same page → Variables tab):
   - `GA_MEASUREMENT_ID` — `G-XXXXXXXXXX` (public; not a secret).
 - **Branch protection on `main`** (Settings → Branches): require a pull
@@ -260,9 +274,9 @@ claim:
 
 - `GitHubActionsDeployRole` trusts only `repo:laazyj/ukehoot.net:environment:production`
   and may assume CDK's deploy, publishing and lookup roles. Only `deploy.yml`'s
-  job uses it, running in that environment. Trusting the environment rather
-  than the `main` branch keeps out other workflows that run on `main` and can
-  mint a token, such as `claude.yml`.
+  `deploy` job uses it, running in that environment. Trusting the environment rather
+  than the `main` branch keeps out any other job that runs on `main`, whatever
+  token it can mint.
 - `GitHubActionsDiffRole` trusts only `repo:laazyj/ukehoot.net:pull_request` and
   may assume only CDK's read-only lookup role. `pr.yml` uses it, with a
   template-only diff (a change-set diff needs the deploy role).
