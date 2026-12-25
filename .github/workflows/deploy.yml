@@ -5,29 +5,26 @@ on:
     branches: [main]
   workflow_dispatch:
 
-permissions:
-  contents: read
-  id-token: write
+permissions: {}
 
 env:
   AWS_REGION: eu-west-2
 
 # Queue concurrent deploys (don't cancel) so a quick second push doesn't abort
-# an in-flight CDK run mid-stack.
+# an in-flight CDK run mid-stack. On the whole workflow, not the deploy job, so commits
+# deploy in order.
 concurrency:
   group: deploy-prod
   cancel-in-progress: false
 
 jobs:
-  deploy:
-    name: deploy
+  # Runs the whole toolchain (Nx, Eleventy, linters, tests, install scripts), so it
+  # gets no secrets, no environment and no OIDC token.
+  build:
+    name: build
     runs-on: ubuntu-latest
-    # Must match the deploy role's trust (packages/cdk/src/stacks/ci-oidc-stack.ts).
-    environment: production
-    env:
-      ALERT_EMAIL: ${{ secrets.ALERT_EMAIL }}
-      GA_MEASUREMENT_ID: ${{ vars.GA_MEASUREMENT_ID }}
-      INDEXNOW_KEY: ${{ secrets.INDEXNOW_KEY }}
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -40,7 +37,53 @@ jobs:
 
       - run: npm ci
 
+      # Builds the site too. GITHUB_SHA and GA_MEASUREMENT_ID are declared Nx cache
+      # inputs, so the build-sha meta tag reflects this exact commit.
       - run: npm run verify
+        env:
+          GA_MEASUREMENT_ID: ${{ vars.GA_MEASUREMENT_ID }}
+
+      # Anyone can download a public repository's artifacts, so pass on only the site,
+      # which is public anyway. Never add cdk.out: it holds ALERT_EMAIL and the account ID.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: site
+          path: packages/site/dist
+          include-hidden-files: true # or a future .well-known/ would silently not deploy
+          if-no-files-found: error
+          # Outlasts the 30 days GitHub lets a deploy wait for approval.
+          retention-days: 31
+
+  deploy:
+    name: deploy
+    needs: build
+    runs-on: ubuntu-latest
+    # Must match the deploy role's trust (packages/cdk/src/stacks/ci-oidc-stack.ts).
+    environment: production
+    permissions:
+      contents: read
+      id-token: write
+    # Every step here can mint a token for the deploy role, so keep other code out: no
+    # install scripts, shared cache or Nx, and only the cdk workspace installed. Compile
+    # the CDK app here too: code built by the job above would run with credentials.
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+
+      - run: npm ci --ignore-scripts -w @ukehoot-net/cdk
+
+      - run: npm run build -w @ukehoot-net/cdk
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: site
+          path: packages/site/dist
 
       - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
         id: aws
@@ -48,25 +91,25 @@ jobs:
           role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
 
-      # cdk:deploy depends on site:build via Nx, and GITHUB_SHA/GA_MEASUREMENT_ID
-      # are declared cache inputs — so the site rebuilds when this commit changes
-      # and the build-sha meta tag reflects this exact commit.
-      # cdk:deploy names the application stacks and leaves out UkehootNetCiOidcStack,
-      # so this role never redeploys its own trust policy. That stack is deployed
-      # from a workstation (see packages/cdk/README.md).
+      # The cdk `deploy` script names the application stacks and leaves out
+      # UkehootNetCiOidcStack, so this role never redeploys its own trust policy. That
+      # stack is deployed from a workstation (see packages/cdk/README.md).
       - name: cdk deploy
         env:
+          ALERT_EMAIL: ${{ secrets.ALERT_EMAIL }}
           CDK_DEFAULT_ACCOUNT: ${{ steps.aws.outputs.aws-account-id }}
           CDK_DEFAULT_REGION: ${{ env.AWS_REGION }}
-        run: npm run cdk:deploy -- --require-approval never
+        run: npm run deploy -w @ukehoot-net/cdk -- --require-approval never
 
       - name: smoke test
         env:
           EXPECTED_SHA: ${{ github.sha }}
-        run: npm run site:smoke
+        run: npm run smoke -w @ukehoot-net/cdk
 
       - name: redirect compatibility
-        run: npm run site:check-redirects
+        run: npm run check:redirects -w @ukehoot-net/cdk
 
       - name: indexnow ping
-        run: npm run indexnow:ping
+        env:
+          INDEXNOW_KEY: ${{ secrets.INDEXNOW_KEY }}
+        run: npm run indexnow:ping -w @ukehoot-net/cdk
