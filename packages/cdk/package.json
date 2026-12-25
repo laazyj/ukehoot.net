@@ -82,12 +82,12 @@
     "@composurecdk/route53": "^0.18.2",
     "@composurecdk/s3": "^0.18.2",
     "@composurecdk/sns": "^0.18.2",
-    "aws-cdk-lib": "^2.278.0",
+    "aws-cdk-lib": "^2.279.0",
     "constructs": "^10.8.1"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
-    "aws-cdk": "^2.1149.0",
+    "aws-cdk": "^2.1151.0",
     "typescript": "^6.0.3",
     "vitest": "^5.1.2"
   }
