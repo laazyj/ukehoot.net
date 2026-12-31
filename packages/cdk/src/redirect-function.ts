@@ -2,7 +2,9 @@
  * Builds the source for a CloudFront Function (viewer-request stage) that
  * canonicalises `www.{domain}` → apex, looks up old-URL 301 redirects from
  * the associated CloudFront KeyValueStore, and rewrites pretty URLs to their
- * `index.html` so S3 can serve them.
+ * `index.html` so S3 can serve them. It also answers `/consent`, which stores
+ * the visitor's analytics choice in a cookie (the caller, and the reason, are in
+ * packages/site/_includes/partials/consent-banner.njk).
  *
  * The redirect map is stored in the KVS (not inlined here) because the
  * historical Tumblr map exceeds the 10 KB CloudFront Function code limit.
@@ -36,6 +38,33 @@ async function handler(event) {
       statusDescription: "Moved Permanently",
       headers: {
         location: { value: APEX_ORIGIN + uri }
+      }
+    };
+  }
+
+  if (uri === "/consent") {
+    var choice = req.querystring.v && req.querystring.v.value;
+    // Another site can't send the custom header without a CORS preflight, which
+    // nothing here grants, so it can't forge a visitor's consent.
+    if (!req.headers["x-ukehoot-consent"] || (choice !== "granted" && choice !== "denied")) {
+      // Not 403 or 404: the distribution maps those to the 404 page.
+      return {
+        statusCode: 400,
+        statusDescription: "Bad Request",
+        headers: { "cache-control": { value: "no-store" } }
+      };
+    }
+    return {
+      statusCode: 204,
+      statusDescription: "No Content",
+      headers: { "cache-control": { value: "no-store" } },
+      cookies: {
+        // No HttpOnly: the banner reads it. Max-Age is 180 days; the privacy
+        // notice says six months.
+        "ukehoot-consent-v1": {
+          value: choice,
+          attributes: "Max-Age=15552000; Path=/; Secure; SameSite=Lax"
+        }
       }
     };
   }

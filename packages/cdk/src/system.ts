@@ -217,7 +217,7 @@ export function createSystem(stacks: SystemStacks, options: SystemOptions) {
               runtime: FunctionRuntime.JS_2_0,
               keyValueStore: redirectKvs,
               code: FunctionCode.fromInline(buildRedirectFunctionCode(domain)),
-              comment: "www to apex 301 + KVS-backed old-URL redirect map",
+              comment: "www to apex 301 + KVS-backed old-URL redirect map + consent cookie",
             },
             {
               eventType: FunctionEventType.VIEWER_RESPONSE,

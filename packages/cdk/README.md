@@ -17,7 +17,7 @@ moving parts (the builder block, the dependency block, and the
 | [`src/app.ts`](./src/app.ts)                                       | Entry point. Builds the `App`, the five application stacks, and the standalone CI OIDC stack. `CONFIG` holds domain and region; installs the ASCII text policy.   |
 | [`src/system.ts`](./src/system.ts)                                 | The composition root — the `compose(...)` call that wires every builder.                                                                                          |
 | [`src/stacks/ci-oidc-stack.ts`](./src/stacks/ci-oidc-stack.ts)     | Standalone OIDC provider + the CI roles (`GitHubActionsDeployRole`, `GitHubActionsDiffRole`) assumed by `.github/workflows/`.                                     |
-| [`src/redirect-function.ts`](./src/redirect-function.ts)           | The CloudFront viewer-request function source: `www`→apex + KVS-backed Tumblr-URL 301s. Only the string between the backticks ships to the edge.                  |
+| [`src/redirect-function.ts`](./src/redirect-function.ts)           | The CloudFront viewer-request function source: `www`→apex + KVS-backed Tumblr-URL 301s + `/consent` cookie. Only the backticked string ships to the edge.         |
 | [`src/cache-control-function.ts`](./src/cache-control-function.ts) | The CloudFront viewer-response function source: a one-day browser `Cache-Control` on images and other media.                                                      |
 | [`src/redirects.ts`](./src/redirects.ts)                           | Synth-time loader and validator for `redirects.json`. Not deployed to CloudFront.                                                                                 |
 | [`src/zone-records.ts`](./src/zone-records.ts)                     | DNS records for the zone (Livemail mail/DKIM, MX, SPF/DMARC). Apex and `www` ALIASes are added in `system.ts` because they depend on the CloudFront distribution. |
@@ -53,7 +53,8 @@ stacks plus a standalone CI stack:
   DNS-validated against the hosted zone. `us-east-1` is an AWS requirement for
   certificates attached to CloudFront.
 - **`UkehootNetSiteStack`** (`eu-west-2`) — S3 bucket, CloudFront distribution,
-  CloudFront Function (`www`→apex + Tumblr-URL 301s via a KeyValueStore),
+  CloudFront Function (`www`→apex + Tumblr-URL 301s via a KeyValueStore, and
+  the `/consent` cookie),
   bucket deployment of the Eleventy output, apex/`www` alias records, and
   the Route 53 health check.
 - **`UkehootNetUsEast1AlertsStack`** (`us-east-1`) — the SNS topic every alarm
@@ -325,7 +326,7 @@ hosted-zone name servers:
 npx nx run @ukehoot-net/cdk:test
 ```
 
-Two test files:
+Four test files:
 
 - [`test/app.test.ts`](./test/app.test.ts) — synthesises every stack, snapshots
   the CloudFormation, and adds functional assertions for invariants that must
@@ -336,6 +337,9 @@ Two test files:
   [`redirects.json`](./redirects.json) at build time, so bad data fails the
   test rather than reaching the deployed CloudFront Function (which has a
   sub-millisecond CPU budget per request).
+- [`test/redirect-function.test.ts`](./test/redirect-function.test.ts) and
+  [`test/cache-control-function.test.ts`](./test/cache-control-function.test.ts)
+  run the exact source that ships to CloudFront.
 
 After intentional infra changes, regenerate snapshots with
 `npx nx run @ukehoot-net/cdk:test -- -u`.

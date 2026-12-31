@@ -22,14 +22,16 @@ analytics cookies are set and no analytics data is sent.
 If you do accept, Google Analytics sets cookies and collects standard usage
 data: the pages you visit, rough (city-level) location, and basic device and
 browser information, with your IP address anonymised. We use it only to
-understand what's worth keeping on the site.
+understand what's worth keeping on the site. Its cookies (their names start with
+`_ga`) can last up to two years, but we delete them if you change your mind.
 
 The legal basis is your consent, under UK GDPR and PECR.
 
 ## Changing your mind
 
 You can change your choice whenever you like, or clear this site's cookies in
-your browser.
+your browser. Switch from Accept to Reject and analytics stops there and then,
+and its cookies are deleted. Either way, we ask again after six months.
 
 {% if analytics.measurementId %}
 
@@ -38,8 +40,10 @@ your browser.
 
 ## The technical bits
 
-- Your choice is remembered in your browser under `ukehoot-consent-v1`. That's a
-  local preference, not a tracker.
+- Your choice, Accept or Reject, is remembered for six months in a cookie called
+  `ukehoot-consent-v1`. It holds that one word and nothing that identifies you.
+  If the cookie can't be saved, your browser's local storage keeps the choice
+  instead, until it can.
 - The site is served through Amazon CloudFront and S3, which keep standard
   access logs (including IP addresses) for security and reliability.
 - Fonts are served from this site itself, not fetched from Google Fonts.

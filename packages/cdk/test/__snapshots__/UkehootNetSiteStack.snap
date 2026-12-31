@@ -1026,6 +1026,33 @@ async function handler(event) {
     };
   }
 
+  if (uri === "/consent") {
+    var choice = req.querystring.v && req.querystring.v.value;
+    // Another site can't send the custom header without a CORS preflight, which
+    // nothing here grants, so it can't forge a visitor's consent.
+    if (!req.headers["x-ukehoot-consent"] || (choice !== "granted" && choice !== "denied")) {
+      // Not 403 or 404: the distribution maps those to the 404 page.
+      return {
+        statusCode: 400,
+        statusDescription: "Bad Request",
+        headers: { "cache-control": { value: "no-store" } }
+      };
+    }
+    return {
+      statusCode: 204,
+      statusDescription: "No Content",
+      headers: { "cache-control": { value: "no-store" } },
+      cookies: {
+        // No HttpOnly: the banner reads it. Max-Age is 180 days; the privacy
+        // notice says six months.
+        "ukehoot-consent-v1": {
+          value: choice,
+          attributes: "Max-Age=15552000; Path=/; Secure; SameSite=Lax"
+        }
+      }
+    };
+  }
+
   var lastSlash = uri.lastIndexOf("/");
   var lastDot = uri.lastIndexOf(".");
   var hasExtension = lastDot > lastSlash;
@@ -1064,7 +1091,7 @@ async function handler(event) {
   return req;
 }",
         "FunctionConfig": {
-          "Comment": "www to apex 301 + KVS-backed old-URL redirect map",
+          "Comment": "www to apex 301 + KVS-backed old-URL redirect map + consent cookie",
           "KeyValueStoreAssociations": [
             {
               "KeyValueStoreARN": {
