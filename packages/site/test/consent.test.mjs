@@ -47,6 +47,12 @@ async function visit({ cookies = [], local, respond } = {}) {
       await settled();
     },
     local: () => localStorage.getItem(KEY),
+    // The browser brings the page back from memory without rerunning its script.
+    restore: () => {
+      const event = new window.Event("pageshow");
+      event.persisted = true;
+      window.dispatchEvent(event);
+    },
     banner: () => !document.getElementById("ukehoot-consent").hidden,
     tagLoaded: () => document.querySelector('script[src*="googletagmanager"]') !== null,
     tagDisabled: () => window["ga-disable-G-TEST"],
@@ -122,6 +128,27 @@ test("an unsaved refusal beats an older acceptance in the cookie", async () => {
   const page = await visit({ cookies: [`${KEY}=granted`], local: "denied", respond: offline });
   assert.equal(page.banner(), false);
   assert.equal(page.tagLoaded(), false);
+});
+
+// Safari may clear localStorage before the request ever succeeds.
+test("a refusal that can't be saved leaves no older acceptance behind", async () => {
+  const page = await visit({ cookies: [`${KEY}=granted`], respond: offline });
+  await page.click("[data-consent=reject]");
+  assert.equal(page.document.cookie, "");
+  assert.match(page.local(), /^denied:\d+$/);
+});
+
+test("going back to a page follows a choice made since", async () => {
+  const accepted = await visit({ cookies: [`${KEY}=granted`] });
+  accepted.document.cookie = `${KEY}=denied`;
+  accepted.restore();
+  assert.equal(accepted.tagDisabled(), true);
+
+  const unasked = await visit();
+  unasked.document.cookie = `${KEY}=granted`;
+  unasked.restore();
+  assert.equal(unasked.banner(), false);
+  assert.equal(unasked.tagLoaded(), true);
 });
 
 test("an unsaved choice expires after 180 days", async () => {

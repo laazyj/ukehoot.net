@@ -27,7 +27,7 @@
 
     // The choice lives in a cookie set by the /consent response
     // (packages/cdk/src/viewer-request-function.ts), because Safari deletes whatever a
-    // script stores after 7 days. So never write that cookie from here.
+    // script stores after 7 days. So never set it from here, only delete it.
     function readCookie() {
       var m = document.cookie.match(/(?:^|; )ukehoot-consent-v1=(granted|denied)(?:;|$)/);
       return m && m[1];
@@ -36,7 +36,7 @@
     // localStorage holds a choice only until the cookie is confirmed, as
     // "<value>:<time chosen>", or a bare "<value>" from before the cookie
     // existed. Anything in it is newer than the cookie, so it wins: a Reject
-    // whose request failed must not lose to an older Accept.
+    // not yet sent must not lose to an Accept that was still in flight.
     var pending = null;
     function setPending(entry) {
       pending = entry;
@@ -57,13 +57,16 @@
 
     // One request at a time, so a quick change of mind can't be overwritten by
     // the earlier choice's response arriving last. A failure is retried on the
-    // next page load.
+    // next page load or restore.
     var queue = Promise.resolve();
     function save() {
       queue = queue.then(function () {
         var entry = pending;
         if (!entry) return;
         var value = entry.split(":")[0];
+        // Drop the old cookie first. If this fails and Safari then clears
+        // localStorage, we ask again rather than fall back to an older Accept.
+        document.cookie = KEY + "=; Max-Age=0; Path=/";
         return fetch("/consent?v=" + value, {
           headers: { "x-ukehoot-consent": "1" },
           cache: "no-store",
@@ -108,13 +111,11 @@
         document.cookie = name + "=; Max-Age=0; Path=/; Domain=" + location.hostname;
       });
     }
-    function show() { banner.hidden = false; }
-    function hide() { banner.hidden = true; }
     function set(value) {
       setPending(value + ":" + Date.now());
       save();
       applyConsent(value === "granted");
-      hide();
+      banner.hidden = true;
     }
     banner.addEventListener("click", function (e) {
       var t = e.target.closest("[data-consent]");
@@ -128,13 +129,21 @@
       var t = e.target.closest("[data-consent-reopen]");
       if (!t) return;
       e.preventDefault();
-      show();
+      banner.hidden = false;
     });
 
-    var stored = readPending() || readCookie();
-    save(); // Only sends if a choice is pending.
-    applyConsent(stored === "granted");
-    if (!stored) show();
+    function start() {
+      var stored = readPending() || readCookie();
+      save(); // Only sends if a choice is pending.
+      applyConsent(stored === "granted");
+      banner.hidden = Boolean(stored);
+    }
+    start();
+    // The back button can restore a page from memory without rerunning this
+    // script, so catch up with any choice made since.
+    window.addEventListener("pageshow", function (e) {
+      if (e.persisted) start();
+    });
   })();
 </script>
 {% endif %}
