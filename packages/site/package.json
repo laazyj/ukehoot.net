@@ -8,6 +8,7 @@
     "clean": "rm -rf dist",
     "build": "eleventy",
     "start": "eleventy --serve --quiet",
+    "test": "node --test",
     "import": "node scripts/import-tumblr.mjs",
     "import:dry": "node scripts/import-tumblr.mjs --dry"
   },
@@ -38,7 +39,9 @@
     "@11ty/eleventy-plugin-rss": "^3.1.0",
     "@11ty/eleventy-plugin-syntaxhighlight": "^5.0.0",
     "fast-xml-parser": "^5.12.1",
+    "jsdom": "^31.3.0",
     "lightningcss": "^1.33.0",
+    "nunjucks": "npm:@11ty/nunjucks@^3.3.0",
     "turndown": "^7.2.5"
   }
 }

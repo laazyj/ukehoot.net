@@ -20,20 +20,75 @@
 <script>
   (function () {
     var KEY = "ukehoot-consent-v1";
+    var GA_ID = "{{ analytics.measurementId }}";
+    var MAX_AGE_MS = 15552000 * 1000; // The cookie's Max-Age.
     var banner = document.getElementById("ukehoot-consent");
     if (!banner) return;
-    var stored = null;
-    try { stored = localStorage.getItem(KEY); } catch (e) {}
+
+    // The choice lives in a cookie set by the /consent response
+    // (packages/cdk/src/viewer-request-function.ts), because Safari deletes whatever a
+    // script stores after 7 days. So never set it from here, only delete it.
+    function readCookie() {
+      var m = document.cookie.match(/(?:^|; )ukehoot-consent-v1=(granted|denied)(?:;|$)/);
+      return m && m[1];
+    }
+
+    // localStorage holds a choice only until the cookie is confirmed, as
+    // "<value>:<time chosen>", or a bare "<value>" from before the cookie
+    // existed. Anything in it is newer than the cookie, so it wins: a Reject
+    // not yet sent must not lose to an Accept that was still in flight.
+    var pending = null;
+    function setPending(entry) {
+      pending = entry;
+      try {
+        if (entry) localStorage.setItem(KEY, entry);
+        else localStorage.removeItem(KEY);
+      } catch (e) {}
+    }
+    function readPending() {
+      var entry = null;
+      try { entry = localStorage.getItem(KEY); } catch (e) {}
+      var m = /^(granted|denied)(?::(\d+))?$/.exec(entry || "");
+      var chosenAt = m && Number(m[2] || Date.now());
+      var valid = m && Date.now() - chosenAt <= MAX_AGE_MS;
+      setPending(valid ? m[1] + ":" + chosenAt : null);
+      return valid ? m[1] : null;
+    }
+
+    // One request at a time, so a quick change of mind can't be overwritten by
+    // the earlier choice's response arriving last. A failure is retried on the
+    // next page load or restore.
+    var queue = Promise.resolve();
+    function save() {
+      queue = queue.then(function () {
+        var entry = pending;
+        if (!entry) return;
+        var value = entry.split(":")[0];
+        // Drop the old cookie first. If this fails and Safari then clears
+        // localStorage, we ask again rather than fall back to an older Accept.
+        document.cookie = KEY + "=; Max-Age=0; Path=/";
+        return fetch("/consent?v=" + value, {
+          headers: { "x-ukehoot-consent": "1" },
+          cache: "no-store",
+          keepalive: true,
+        }).then(function (res) {
+          if (res.ok && readCookie() === value && pending === entry) setPending(null);
+        });
+      }).catch(function () {});
+    }
+
     window.dataLayer = window.dataLayer || [];
     function gtag() { dataLayer.push(arguments); }
     var loaded = false;
     // gtag.js is only fetched once the visitor accepts, so nothing reaches
-    // Google without consent. A change of mind on the same page is passed to
-    // the already-loaded tag as a consent update.
+    // Google without consent. Without it, Google's own off switch stops a tag
+    // already on the page (a "denied" consent update would still let it send
+    // cookieless pings), and any cookies it left are deleted.
     function applyConsent(granted) {
-      if (loaded) {
-        gtag("consent", "update", { analytics_storage: granted ? "granted" : "denied" });
-      } else if (granted) {
+      window["ga-disable-" + GA_ID] = !granted;
+      if (!granted) {
+        deleteAnalyticsCookies();
+      } else if (!loaded) {
         loaded = true;
         gtag("consent", "default", {
           ad_storage: "denied",
@@ -41,19 +96,26 @@
           ad_personalization: "denied",
         });
         gtag("js", new Date());
-        gtag("config", "{{ analytics.measurementId }}", { anonymize_ip: true });
+        gtag("config", GA_ID, { anonymize_ip: true });
         var s = document.createElement("script");
         s.async = true;
-        s.src = "https://www.googletagmanager.com/gtag/js?id={{ analytics.measurementId }}";
+        s.src = "https://www.googletagmanager.com/gtag/js?id=" + GA_ID;
         document.head.appendChild(s);
       }
     }
-    function show() { banner.hidden = false; }
-    function hide() { banner.hidden = true; }
+    function deleteAnalyticsCookies() {
+      document.cookie.split("; ").forEach(function (c) {
+        var name = c.split("=")[0];
+        if (!/^_ga(_|$)/.test(name)) return;
+        // Google sets them on the registrable domain, which is this host.
+        document.cookie = name + "=; Max-Age=0; Path=/; Domain=" + location.hostname;
+      });
+    }
     function set(value) {
-      try { localStorage.setItem(KEY, value); } catch (e) {}
+      setPending(value + ":" + Date.now());
+      save();
       applyConsent(value === "granted");
-      hide();
+      banner.hidden = true;
     }
     banner.addEventListener("click", function (e) {
       var t = e.target.closest("[data-consent]");
@@ -67,10 +129,21 @@
       var t = e.target.closest("[data-consent-reopen]");
       if (!t) return;
       e.preventDefault();
-      show();
+      banner.hidden = false;
     });
-    if (stored === "granted") applyConsent(true);
-    else if (stored !== "denied") show();
+
+    function start() {
+      var stored = readPending() || readCookie();
+      save(); // Only sends if a choice is pending.
+      applyConsent(stored === "granted");
+      banner.hidden = Boolean(stored);
+    }
+    start();
+    // The back button can restore a page from memory without rerunning this
+    // script, so catch up with any choice made since.
+    window.addEventListener("pageshow", function (e) {
+      if (e.persisted) start();
+    });
   })();
 </script>
 {% endif %}

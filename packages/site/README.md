@@ -34,7 +34,10 @@ Optional environment variables (see [`.env.example`](./.env.example)):
 
 - `GA_MEASUREMENT_ID` — `G-XXXXXXXXXX`. When set at build time, opt-in Google
   Analytics 4 + the cookie consent banner are emitted. Leave unset for an
-  analytics-free build.
+  analytics-free build. The choice is saved in a cookie by the `/consent`
+  endpoint, which only exists in production (see
+  [`viewer-request-function.ts`](../cdk/src/viewer-request-function.ts)); locally the banner
+  falls back to `localStorage`.
 - `GITHUB_SHA` — baked into a `<meta name="build-sha">` tag and asserted by
   the post-deploy smoke test. CI sets this automatically; locally it's optional.
   `BUILD_SHA`, if set, takes precedence (the PR cdk diff uses the base SHA).

@@ -42,7 +42,7 @@ import { createTopicBuilder, type TopicBuilderResult } from "@composurecdk/sns";
 import { outputs } from "@composurecdk/cloudformation";
 
 import { buildCacheControlFunctionCode } from "./cache-control-function.js";
-import { buildKvsImportData, buildRedirectFunctionCode } from "./redirect-function.js";
+import { buildKvsImportData, buildViewerRequestFunctionCode } from "./viewer-request-function.js";
 import { loadRedirects } from "./redirects.js";
 import { ZONE_RECORDS } from "./zone-records.js";
 
@@ -216,8 +216,8 @@ export function createSystem(stacks: SystemStacks, options: SystemOptions) {
               functionName: `${siteStack.stackName}-redirect`,
               runtime: FunctionRuntime.JS_2_0,
               keyValueStore: redirectKvs,
-              code: FunctionCode.fromInline(buildRedirectFunctionCode(domain)),
-              comment: "www to apex 301 + KVS-backed old-URL redirect map",
+              code: FunctionCode.fromInline(buildViewerRequestFunctionCode(domain)),
+              comment: "www to apex 301 + KVS-backed old-URL redirect map + consent cookie",
             },
             {
               eventType: FunctionEventType.VIEWER_RESPONSE,

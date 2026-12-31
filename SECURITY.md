@@ -25,7 +25,7 @@ In scope:
   configuration that ends up deployed to AWS).
 - The Eleventy site build under `packages/site/`.
 - The CloudFront viewer-request function in
-  `packages/cdk/src/redirect-function.ts` (runs on every request to the live
+  `packages/cdk/src/viewer-request-function.ts` (runs on every request to the live
   site).
 - The GitHub Actions workflows in `.github/workflows/`.
 
