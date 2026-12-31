@@ -1043,8 +1043,6 @@ async function handler(event) {
       statusDescription: "No Content",
       headers: { "cache-control": { value: "no-store" } },
       cookies: {
-        // No HttpOnly: the banner reads it. Max-Age is 180 days; the privacy
-        // notice says six months.
         "ukehoot-consent-v1": {
           value: choice,
           attributes: "Max-Age=15552000; Path=/; Secure; SameSite=Lax"

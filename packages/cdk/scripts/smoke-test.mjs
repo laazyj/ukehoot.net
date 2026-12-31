@@ -241,18 +241,20 @@ await step("logo cached for a day", async () => {
 
 // -------- 9. Consent endpoint --------
 await step("consent cookie set by the edge, header required", async () => {
-  const url = `${BASE_URL}/consent?v=denied`;
-  const res = await request(url, { headers: { "x-ukehoot-consent": "1" } });
-  expect(res.status === 204, `expected 204, got ${res.status}`);
-  expectCacheControl(res, "no-store", "consent");
-  const cookie = res.headers.get("set-cookie") ?? "";
-  expect(
-    /^ukehoot-consent-v1=denied;.*Max-Age=15552000/i.test(cookie),
-    `consent Set-Cookie is "${cookie}"`,
-  );
-  const forged = await request(url);
-  expect(forged.status === 400, `without the header: expected 400, got ${forged.status}`);
-  expect(!forged.headers.has("set-cookie"), "cookie set without the header");
+  await withRetry("consent", async () => {
+    const url = `${BASE_URL}/consent?v=denied`;
+    const res = await request(url, { headers: { "x-ukehoot-consent": "1" } });
+    expect(res.status === 204, `expected 204, got ${res.status}`);
+    expectCacheControl(res, "no-store", "consent");
+    const cookie = res.headers.get("set-cookie") ?? "";
+    expect(
+      /^ukehoot-consent-v1=denied;.*Max-Age=15552000/i.test(cookie),
+      `consent Set-Cookie is "${cookie}"`,
+    );
+    const forged = await request(url);
+    expect(forged.status === 400, `without the header: expected 400, got ${forged.status}`);
+    expect(!forged.headers.has("set-cookie"), "cookie set without the header");
+  });
 });
 
 // -------- summary --------

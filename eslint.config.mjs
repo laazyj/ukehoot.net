@@ -19,6 +19,7 @@ export default defineConfig(
             "packages/site/eleventy.config.js",
             "packages/cdk/scripts/*.mjs",
             "packages/site/scripts/*.mjs",
+            "packages/site/test/*.mjs",
           ],
         },
       },

@@ -26,7 +26,7 @@
     if (!banner) return;
 
     // The choice lives in a cookie set by the /consent response
-    // (packages/cdk/src/redirect-function.ts), because Safari deletes whatever a
+    // (packages/cdk/src/viewer-request-function.ts), because Safari deletes whatever a
     // script stores after 7 days. So never write that cookie from here.
     function readCookie() {
       var m = document.cookie.match(/(?:^|; )ukehoot-consent-v1=(granted|denied)(?:;|$)/);
@@ -65,7 +65,7 @@
         if (!entry) return;
         var value = entry.split(":")[0];
         return fetch("/consent?v=" + value, {
-          headers: { "X-UkeHoot-Consent": "1" },
+          headers: { "x-ukehoot-consent": "1" },
           cache: "no-store",
           keepalive: true,
         }).then(function (res) {

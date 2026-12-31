@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { buildRedirectFunctionCode } from "../src/redirect-function.js";
+import { buildViewerRequestFunctionCode, CONSENT } from "../src/viewer-request-function.js";
 
 interface Value {
   value: string;
@@ -19,7 +19,7 @@ type Handler = (event: {
 
 // Evaluate the exact source that ships to CloudFront, with its one import
 // swapped for an empty KeyValueStore.
-const source = buildRedirectFunctionCode("ukehoot.net").replace(
+const source = buildViewerRequestFunctionCode("ukehoot.net").replace(
   'import cf from "cloudfront";',
   'var cf = { kvs: () => ({ get: () => Promise.reject(new Error("no such key")) }) };',
 );
@@ -43,7 +43,7 @@ const get = (
 };
 
 describe("consent endpoint", () => {
-  const header = { "x-ukehoot-consent": "1" };
+  const header = { [CONSENT.header]: "1" };
 
   it.each(["granted", "denied"])("stores %s for 180 days", async (v) => {
     expect(await get("/consent", header, { v })).toEqual({
@@ -74,10 +74,10 @@ describe("consent endpoint", () => {
   it("matches what the consent banner sends and reads", () => {
     const partial = "../../site/_includes/partials/consent-banner.njk";
     const banner = readFileSync(resolve(import.meta.dirname, partial), "utf8");
-    expect(banner).toContain('fetch("/consent?v="');
-    expect(banner).toContain('"X-UkeHoot-Consent": "1"');
-    expect(banner).toContain("ukehoot-consent-v1=(granted|denied)");
-    expect(banner).toContain("MAX_AGE_MS = 15552000 * 1000");
+    expect(banner).toContain(`fetch("${CONSENT.path}?v="`);
+    expect(banner).toContain(`"${CONSENT.header}": "1"`);
+    expect(banner).toContain(`${CONSENT.cookie}=(granted|denied)`);
+    expect(banner).toContain(`MAX_AGE_MS = ${String(CONSENT.maxAge)} * 1000`);
   });
 });
 

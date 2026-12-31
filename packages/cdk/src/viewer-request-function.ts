@@ -1,3 +1,13 @@
+/** The consent banner repeats these; a test checks that they match. */
+export const CONSENT = {
+  path: "/consent",
+  header: "x-ukehoot-consent",
+  // Not HttpOnly: the banner reads it.
+  cookie: "ukehoot-consent-v1",
+  // 180 days; the privacy notice says six months.
+  maxAge: 15552000,
+} as const;
+
 /**
  * Builds the source for a CloudFront Function (viewer-request stage) that
  * canonicalises `www.{domain}` → apex, looks up old-URL 301 redirects from
@@ -15,7 +25,7 @@
  * CloudFront. Everything else in this file (and any module it imports) runs
  * at synth time on the build host.
  */
-export function buildRedirectFunctionCode(domain: string): string {
+export function buildViewerRequestFunctionCode(domain: string): string {
   const wwwHost = JSON.stringify(`www.${domain}`);
   const apexOrigin = JSON.stringify(`https://${domain}`);
 
@@ -42,11 +52,11 @@ async function handler(event) {
     };
   }
 
-  if (uri === "/consent") {
+  if (uri === "${CONSENT.path}") {
     var choice = req.querystring.v && req.querystring.v.value;
     // Another site can't send the custom header without a CORS preflight, which
     // nothing here grants, so it can't forge a visitor's consent.
-    if (!req.headers["x-ukehoot-consent"] || (choice !== "granted" && choice !== "denied")) {
+    if (!req.headers["${CONSENT.header}"] || (choice !== "granted" && choice !== "denied")) {
       // Not 403 or 404: the distribution maps those to the 404 page.
       return {
         statusCode: 400,
@@ -59,11 +69,9 @@ async function handler(event) {
       statusDescription: "No Content",
       headers: { "cache-control": { value: "no-store" } },
       cookies: {
-        // No HttpOnly: the banner reads it. Max-Age is 180 days; the privacy
-        // notice says six months.
-        "ukehoot-consent-v1": {
+        "${CONSENT.cookie}": {
           value: choice,
-          attributes: "Max-Age=15552000; Path=/; Secure; SameSite=Lax"
+          attributes: "Max-Age=${String(CONSENT.maxAge)}; Path=/; Secure; SameSite=Lax"
         }
       }
     };

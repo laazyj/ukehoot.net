@@ -8,7 +8,7 @@ interface RedirectsFile {
 /**
  * Loads and validates the legacy-URL map from `redirects.json` at synth time.
  * Returns a plain `from → to` map; the values are serialised inline into the
- * CloudFront Function source by `buildRedirectFunctionCode`.
+ * CloudFront Function source by `buildViewerRequestFunctionCode`.
  *
  * Synth-time only: this module is never bundled into the deployed Function.
  */

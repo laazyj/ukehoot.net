@@ -36,7 +36,7 @@ Optional environment variables (see [`.env.example`](./.env.example)):
   Analytics 4 + the cookie consent banner are emitted. Leave unset for an
   analytics-free build. The choice is saved in a cookie by the `/consent`
   endpoint, which only exists in production (see
-  [`redirect-function.ts`](../cdk/src/redirect-function.ts)); locally the banner
+  [`viewer-request-function.ts`](../cdk/src/viewer-request-function.ts)); locally the banner
   falls back to `localStorage`.
 - `GITHUB_SHA` — baked into a `<meta name="build-sha">` tag and asserted by
   the post-deploy smoke test. CI sets this automatically; locally it's optional.
