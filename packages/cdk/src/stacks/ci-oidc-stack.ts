@@ -14,7 +14,7 @@ const DEFAULT_CDK_QUALIFIER = "hnb659fds";
  * Two roles, one per trust level:
  *
  * - `GitHubActionsDeployRole` deploys. Only jobs in the `production` GitHub
- *   environment (limited to `main`: merged, reviewed code) may assume it.
+ *   environment (limited to `main`: merged code) may assume it.
  *   Trusting the branch would admit any workflow on `main` that can mint a token.
  * - `GitHubActionsDiffRole` previews. Pull-request workflows run unreviewed code
  *   (the PR's own workflow file, build and dependency install scripts), so this

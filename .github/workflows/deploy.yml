@@ -51,8 +51,8 @@ jobs:
           path: packages/site/dist
           include-hidden-files: true # or a future .well-known/ would silently not deploy
           if-no-files-found: error
-          # Outlasts the 30 days GitHub lets a deploy wait for approval.
-          retention-days: 31
+          # Long enough to re-run a failed deploy job without rebuilding.
+          retention-days: 7
 
   deploy:
     name: deploy

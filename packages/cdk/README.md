@@ -218,15 +218,14 @@ automatically once delegation lands).
   - `build` runs the full verify, which includes a fresh site build (with
     `GITHUB_SHA` baked into a `<meta name="build-sha">` tag), and has no
     credentials. It passes on only the built site.
-  - `deploy` waits for approval on the `production` environment, then runs
-    `cdk deploy` of the application stacks, the post-deploy smoke test, the
-    redirect compatibility check and the IndexNow ping. It can reach AWS, so it
-    installs and runs only this package (the comments in the file say why).
+  - `deploy` runs in the `production` environment once `build` passes: `cdk deploy`
+    of the application stacks, the post-deploy smoke test, the redirect
+    compatibility check and the IndexNow ping. It can reach AWS, so it installs and
+    runs only this package (the comments in the file say why).
 
-Deploys run in order, so a run waiting for approval holds back later ones. GitHub
-keeps only the newest of those, so after several merges expect to approve the
-oldest and the newest. Approving a deploy trusts everything merged since the last
-one, not just its latest commit.
+Merging to `main` releases it, including the Dependabot updates DependaBuddy merges.
+To hold a release, hold the merge. Deploys run one at a time, and GitHub keeps only
+the newest of those queued, so after several merges one deploy can release them all.
 
 Both workflows authenticate to AWS via OpenID Connect — there are no
 long-lived AWS keys in GitHub. The OIDC provider and the deploy role are
@@ -239,10 +238,10 @@ cannot silently change what runs in CI.
 
 After the standard `cdk bootstrap` in [First-time setup](#first-time-setup),
 create the **`production` environment** in GitHub (Settings → Environments)
-with deployment branches limited to `main` and yourself as a required reviewer
-(leave "Prevent self-review" off, or you can't approve your own). Do this before
-deploying the OIDC stack: the deploy role trusts any job that names this
-environment, and GitHub creates an unprotected one the first time a workflow
+with deployment branches limited to `main` (this is what stops other branches
+deploying, so never loosen it) and no required reviewers (merging is the approval).
+Do this before deploying the OIDC stack: the deploy role trusts any job that names
+this environment, and GitHub creates an unprotected one the first time a workflow
 names it.
 
 Then deploy the OIDC stack locally:
@@ -257,7 +256,7 @@ command by hand whenever `src/stacks/ci-oidc-stack.ts` changes. Configure
 GitHub:
 
 - **`production` environment secrets** (Settings → Environments → production), so
-  only an approved deploy can read them:
+  only deploy jobs on `main` can read them:
   - `AWS_DEPLOY_ROLE_ARN` — the `GitHubActionsDeployRoleArn` stack output.
   - `INDEXNOW_KEY` — the IndexNow key (matches `packages/site/static/<key>.txt`).
 - **Repository secrets** (Settings → Secrets and variables → Actions → Secrets),
@@ -268,7 +267,7 @@ GitHub:
   - `GA_MEASUREMENT_ID` — `G-XXXXXXXXXX` (public; not a secret).
 - **Branch protection on `main`** (Settings → Branches): require a pull
   request before merging and require the `verify` and `cdk diff` status
-  checks to pass.
+  checks to pass. Nothing else gates a release, so never loosen this either.
 
 There are two roles, one per trust level, and each trusts one exact subject
 claim:
